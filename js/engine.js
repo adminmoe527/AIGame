@@ -97,6 +97,8 @@ window.SG = window.SG || {};
     }
     if (c.s === 'social' && p.net >= 60) parts.push(['Network', 1]);
     if (c.res && p.res >= 45) parts.push(['Prepared', 2]);
+    if (G.insight === G.cur && !c.probe) parts.push(['Insight', 2]);
+    if (p.flags.veiled && c.s === 'mind') parts.push(['The Veil', -2]);
     if (p.stress >= 70) parts.push(['Stressed', -2]);
     if (p.health <= 35 && (c.s === 'body' || c.s === 'craft')) parts.push(['Unwell', -2]);
     if (p.flags.unhoused) parts.push(['Unhoused', -2]);
@@ -205,6 +207,7 @@ window.SG = window.SG || {};
     const ev = SG.EVENT[G.cur], c = ev.ch[i], before = snap(G);
     let check = null, o = c.ok;
     if (c.c) { check = SG.roll(G, c.c); o = check.success ? c.ok : (c.no || c.ok); }
+    G.insight = null;
     if (typeof o === 'function') o = o(G);
     SG.apply(G, o);
     const res = { title: ev.t, choice: SG.fmt(G, c.l), check, text: SG.fmt(G, o.t), deltas: diff(G, before) };
@@ -214,6 +217,13 @@ window.SG = window.SG || {};
     if (G.p.health <= 0) return finish(G, 'dead'), res;
     G.phase = 'focus';
     return res;
+  };
+
+  // One attempt per situation to read the person (or steady yourself): success adds Insight +2 to the roll that follows.
+  SG.probeInfo = function (G, stat) { return G.probed === G.turn ? null : SG.checkInfo(G, { s: stat, dc: 12, probe: 1 }); };
+  SG.probe = function (G, stat) {
+    if (G.probed === G.turn) return null;
+    const r = SG.roll(G, { s: stat, dc: 12, probe: 1 }); G.probed = G.turn; if (r.success) G.insight = G.cur; return r;
   };
 
   // ---------- Focus (what you do with the half-year) ----------
@@ -424,7 +434,7 @@ window.SG = window.SG || {};
     else if (dh < 0) p.lastHarm = p.stress >= 75 ? 'a body worn down by years of unrelenting stress' : 'age and declining health';
     if (!up) p.health = clamp(p.health + dh, 0, 100);
 
-    p.stress += (38 - p.stress) * 0.12 + (j.id === 'unemployed' && !w.flags.ubi ? 5 : 0) + (L.stab < 35 ? 4 : 0) + (w.flags.war ? 3 : 0) - (p.flags.companion ? 2 : 0) - (p.flags.community ? 2 : 0);
+    p.stress += (38 - p.stress) * 0.12 + (j.id === 'unemployed' && !w.flags.ubi ? 5 : 0) + (L.stab < 35 ? 4 : 0) + (w.flags.war ? 3 : 0) - (p.flags.companion ? 2 : 0) - (p.flags.community ? 2 : 0) - (p.flags.veiled ? 3 : 0) - (p.flags.seeker ? 2 : 0);
     if (p.fam !== 'solo' && !p.flags.estranged) {
       if (p.bond >= 60) p.stress -= 3;
       p.bond = clamp(p.bond - 1 - (p.stress > 70 ? 2 : 0) - (p.flags.offworld ? 3 : 0), 0, 100);

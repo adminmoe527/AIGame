@@ -33,10 +33,11 @@ SG.play3d = (function () {
     SG.audio.set({ country: c.country, setting: G.setting, cap: w.cap, auto: w.auto, stab: L.stab, tension: w.tension, align: w.align, weather, dark: G.cur === 'blackout' || !!w.flags.nuclear, war: !!w.flags.war && c.geo >= 40 });
     if (!active()) return;
     W.build({ seed: c.lat * 7 + c.lon, setting: G.setting, lat: c.lat, infra: c.infra, climate: c.climate });
-    W.update({ cap: w.cap, auto: w.auto, stab: L.stab, infra: L.infra, war: !!w.flags.war && c.geo >= 40, dark: G.cur === 'blackout' || !!w.flags.nuclear, weather, liberty: L.liberty, lat: c.lat, lon: c.lon, setting: G.setting });
+    const veil = !!G.p.flags.veiled; // the Veil edits what you are shown
+    W.update({ cap: w.cap, auto: w.auto, stab: veil ? Math.max(L.stab, 62) : L.stab, infra: L.infra, war: !veil && !!w.flags.war && c.geo >= 40, dark: G.cur === 'blackout' || !!w.flags.nuclear, weather, liberty: L.liberty, lat: c.lat, lon: c.lon, setting: G.setting });
     r_filter();
   }
-  function r_filter() { $('#v3d').style.filter = G.p.flags.uploaded ? 'saturate(1.5) hue-rotate(-14deg) contrast(1.06)' : ''; }
+  function r_filter() { const f = G.p.flags; $('#v3d').style.filter = f.uploaded ? 'saturate(1.5) hue-rotate(-14deg) contrast(1.06)' : f.veiled ? 'saturate(1.35) brightness(1.1) sepia(.2)' : ''; }
 
   function enter(g) {
     G = g; show(); scene = SG.SCENES[G.cur];
@@ -68,19 +69,44 @@ SG.play3d = (function () {
     scene.pos = [ax, az]; W.setActor({ x: ax, z: az, face: p.f === 's' ? 0 : p.f === 'n' ? Math.PI : Math.PI / 2, kind: scene.kind, seed: (SG.hashSeed(G.cur) >>> 0) / 4294967296 });
   }
   function goTo() {
-    stage = 'goto'; dlg().hidden = true; W.enabled = true; const who = SG.fmt(G, scene.who), place = SG.PLACES[scene.at];
+    stage = 'goto'; dlg().hidden = true; W.enabled = true;
+    if (/^thread_/.test(G.cur) && goTo.done !== G.turn) { const v = $('#v3d'); v.classList.remove('glitch'); void v.offsetWidth; v.classList.add('glitch'); } goTo.done = G.turn; const who = SG.fmt(G, scene.who), place = SG.PLACES[scene.at];
     W.targets = [{ id: 'actor', x: scene.pos[0], z: scene.pos[1], label: 'Talk to ' + who.charAt(0).toLowerCase() + who.slice(1), r: 3.8 }];
     setMarks([{ x: scene.pos[0], z: scene.pos[1], y: 2.5, label: who, sub: place.name, main: true }]);
     objective(who + ' · ' + place.name, 'Talk now');
   }
   // --- the conversation: the situation, your options, the roll
+  let convo = null; // { log: [[q, a]], open: [topics], probe: result }
   function talk() {
-    stage = 'talk'; const v = SG.view(G), who = SG.fmt(G, scene.who);
+    stage = 'talk'; if (!convo || convo.id !== G.cur || convo.turn !== G.turn) convo = { id: G.cur, turn: G.turn, log: [], open: (SG.ASK[G.cur] || []).slice(), probe: null };
+    const v = SG.view(G), who = SG.fmt(G, scene.who), pstat = scene.at === 'self' ? 'grit' : scene.kind === 'robot' || scene.at === 'phone' ? 'mind' : 'social', pi = SG.probeInfo(G, pstat);
     objective('', '');
     card(`<p class="speaker">${esc(who)}</p>${scene.say ? `<p class="say">“${esc(SG.fmt(G, scene.say))}”</p>` : ''}
       <h2>${esc(v.title)}</h2><p class="body">${esc(v.text)}</p>
+      ${convo.log.length ? `<div class="log">${convo.log.map(l => `<p class="you">${esc(l[0])}</p><p class="them">${esc(l[1])}</p>`).join('')}</div>` : ''}
+      ${convo.probe ? `<div class="probe">${ui.rollHTML(convo.probe)}<p class="fine">${convo.probe.success ? 'You see what is being asked of you and where the give is. Insight +2 on your roll here.' : 'You cannot get a read. No penalty.'}</p></div>` : ''}
+      ${convo.open.length || pi ? `<div class="asks"><span class="eyebrow">Ask</span>${convo.open.map((t, n) => `<button class="ask" data-a="${n}">${esc(SG.fmt(G, t[0]))}</button>`).join('')}${pi ? `<button class="ask probe-b" id="b-probe">${scene.at === 'self' ? 'Steady yourself and think it through' : 'Read ' + (scene.kind === 'robot' || scene.at === 'phone' ? 'the situation' : 'them')} ${ui.checkLine(pi)}</button>` : ''}</div>` : ''}
+      <p class="eyebrow">Decide</p>
       <div class="choices">${v.choices.filter(c => !c.hidden).map((c, n) => `<button class="choice" data-i="${c.i}" ${c.locked ? 'disabled' : ''}><kbd>${n + 1}</kbd><span><span class="cl">${esc(c.label)}</span>${c.locked ? `<span class="chk lock">${esc(c.why)}</span>` : c.check ? ui.checkLine(c.check) : ''}</span></button>`).join('')}</div>`, 'talk');
-    dlg().querySelectorAll('button.choice').forEach(b => { b.onclick = () => result(SG.choose(G, +b.dataset.i)); });
+    const d = dlg(), toLog = () => { const l = d.querySelector('.log p.you:last-of-type, .probe'); if (l) d.scrollTop = Math.max(0, l.offsetTop - 60); };
+    d.querySelectorAll('button.ask[data-a]').forEach(b => { b.onclick = () => { const t = convo.open.splice(+b.dataset.a, 1)[0]; convo.log.push([SG.fmt(G, t[0]), SG.fmt(G, t[1])]); if (t[2]) convo.open = t[2].concat(convo.open); SG.audio.blip(); talk(); toLog(); }; });
+    const pb = $('#b-probe'); if (pb) pb.onclick = () => { convo.probe = SG.probe(G, pstat); SG.save(G); SG.audio.dice(); talk(); ui.animateDie(dlg().querySelector('.probe')); toLog(); };
+    d.querySelectorAll('button.choice').forEach(b => { b.onclick = () => result(SG.choose(G, +b.dataset.i)); });
+  }
+  function street(a) {
+    const prevStage = stage, t = SG.streetTalk(G), log = [], open = t.ask.slice(), first = G.chatTurn !== G.turn;
+    if (first) { G.chatTurn = G.turn; G.p.net = Math.min(100, G.p.net + 1); SG.save(G); ui.refresh(); }
+    const draw = () => {
+      const keepMarks = marks, keepTargets = W.targets; stage = 'street';
+      card(`<p class="speaker">${t.who}</p><p class="say">${esc(t.say)}</p>${first ? '<div class="deltas"><span class="good">Network +1</span></div>' : ''}
+        ${log.length ? `<div class="log">${log.map(l => `<p class="you">${esc(l[0])}</p><p class="them">${esc(l[1])}</p>`).join('')}</div>` : ''}
+        <div class="asks">${open.map((q, n) => `<button class="ask" data-a="${n}">${esc(q[0])}</button>`).join('')}</div>
+        <div class="row"><button class="primary" id="b-go">Walk on</button><span class="fine">Enter</span></div>`, 'talk');
+      dlg().querySelectorAll('button.ask').forEach(b => { b.onclick = () => { log.push(open.splice(+b.dataset.a, 1)[0]); SG.audio.blip(); draw(); }; });
+      $('#b-go').onclick = () => { if (prevStage === 'goto') goTo(); else focus(); };
+      void keepMarks; void keepTargets;
+    };
+    SG.audio.blip(); draw();
   }
   function result(res) {
     stage = 'result'; SG.save(G); ui.refresh();
@@ -88,7 +114,7 @@ SG.play3d = (function () {
     card(`<p class="speaker">${esc(res.title)}</p><p class="picked">${esc(res.choice)}</p>${res.check ? ui.rollHTML(res.check) : ''}<p class="body">${esc(res.text)}</p>${ui.chips(res.deltas)}
       <div class="row"><button class="primary" id="b-go">Continue</button><span class="fine">Enter</span></div>`, 'talk');
     if (res.check) ui.animateDie(dlg());
-    $('#b-go').onclick = () => { if (G.phase === 'end') ui.renderGame(); else { W.setActor(null); focus(); } };
+    $('#b-go').onclick = () => { if (G.phase === 'end') ui.renderGame(); else { W.setActor(null); r_filter(); sync(G, ui.weather()); focus(); } };
   }
   // --- the rest of the half-year: go somewhere and do something
   function focus() {
@@ -123,8 +149,8 @@ SG.play3d = (function () {
     if (t.id === 'actor') return talk();
     if (t.place) return menu(t.place);
     if (t.walker) {
-      const el = $('#toast'), first = G.chatTurn !== G.turn; if (first) { G.chatTurn = G.turn; G.p.net = Math.min(100, G.p.net + 1); SG.save(G); ui.refresh(); }
-      el.innerHTML = esc(SG.chatter(G, t.walker.robot)) + (first ? ' <span class="good">Network +1</span>' : ''); el.hidden = false; SG.audio.blip(); clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 6000);
+      if (!t.walker.robot) return street(t.walker);
+      const el = $('#toast'); el.innerHTML = esc(SG.chatter(G, true)); el.hidden = false; SG.audio.blip(); clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 6000);
     }
   }
   function setMarks(list) { const host = $('#markers'); host.innerHTML = ''; marks = list.map(m => { const e = document.createElement('div'); e.className = 'mark' + (m.main ? ' main' : '') + (m.dim ? ' dim' : ''); e.innerHTML = `<i></i><b>${esc(m.label)}</b><span>${esc(m.sub || '')}</span><em></em>`; host.appendChild(e); return Object.assign({ e }, m); }); }

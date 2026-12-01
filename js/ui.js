@@ -11,7 +11,7 @@ window.SG = window.SG || {};
 
   // ---------- boot ----------
   SG.boot = function () {
-    story = $('#story'); globe = new SG.Globe($('#globe-gl'), $('#globe-2d')); SG.play3d.init({ chips, rollHTML, checkLine, animateDie, rollWeather, renderGame, refresh: () => { syncVisuals(); renderWorld(); renderSheet(); hud(); } });
+    story = $('#story'); globe = new SG.Globe($('#globe-gl'), $('#globe-2d')); SG.play3d.init({ chips, rollHTML, checkLine, animateDie, rollWeather, renderGame, weather: () => weather, refresh: () => { syncVisuals(); renderWorld(); renderSheet(); hud(); } });
     const bs = $('#btn-sound'), bm = $('#btn-mode');
     bs.textContent = SG.audio.muted ? 'Sound off' : 'Sound on'; bs.onclick = () => { SG.audio.init(); bs.textContent = SG.audio.toggle() ? 'Sound off' : 'Sound on'; };
     bm.hidden = !SG.play3d.available(); bm.textContent = SG.play3d.is3d() ? 'Text mode' : '3D mode';
@@ -65,7 +65,7 @@ window.SG = window.SG || {};
       <p class="eyebrow">A life simulation · 2027 onward</p>
       <h1>Threshold</h1>
       <p class="lede">You are one person, somewhere on Earth, in the years when machine intelligence overtakes our own. Choose where you live and what you can do. Then live through it, one half-year at a time.</p>
-      <p>Every period brings a situation and a decision. Outcomes turn on a twenty-sided die plus your attributes and skills, as in a tabletop role-playing game. Meanwhile a world model runs underneath: capability, automation, inequality, governance, stability, geopolitical tension, and whether the systems being built want what we want. Each world starts with hidden dispositions, so no two runs end alike. Thirteen kinds of ending are possible, from shared abundance to extinction, and you can die before seeing any of them.</p>
+      <p>Every period brings a situation and a decision. Outcomes turn on a twenty-sided die plus your attributes and skills, as in a tabletop role-playing game. Meanwhile a world model runs underneath: capability, automation, inequality, governance, stability, geopolitical tension, and whether the systems being built want what we want. Each world starts with hidden dispositions, so no two runs end alike. Fourteen kinds of ending are possible, from shared abundance to extinction, and you can die before seeing any of them.</p>
       <p class="fine">This is a scenario model, not a forecast. Place ratings are modelling assumptions. Coastlines, city positions, sunlight and orbits on the instruments are real.</p>
       <div class="row">
         <button class="primary" id="go-new">Begin a new life</button>

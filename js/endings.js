@@ -42,6 +42,15 @@ window.SG = window.SG || {};
     const city = SG.cityById(G.city), wealth = p.money + p.stake, famOK = p.fam !== 'solo' && !has('estranged'), fw = SG.famWord(G);
     const out = { kind, world, worldTitle: WORLDS[world][0], worldText: WORLDS[world][1], dead, year: w.year, age: Math.floor(p.age), paras: [] };
     const P = s => out.paras.push(SG.fmt(G, s));
+    if (kind === 'exit') {
+      out.dead = false; out.world = 'outside'; out.worldTitle = 'Outside'; out.verdict = 'Left the frame';
+      out.worldText = 'Nothing that can be written in this world’s terms follows. There is no record that {name} died. There is no record of anything else.'.replace('{name}', p.name);
+      P('The bench at the transit hall in ' + city.name + ' is empty. Ione sits there some mornings and watches the light come up.');
+      if (famOK) P('{Fam} tells people you went somewhere, and does not say where, and is not exactly grieving.');
+      P('The world you left went on toward its own ending: ' + WORLDS[world][0] + '.');
+      out.closing = 'Whether you woke up or only stopped, nobody inside can say.';
+      return out;
+    }
 
     if (dead) {
       out.verdict = 'Did not survive';
@@ -97,6 +106,10 @@ window.SG = window.SG || {};
     if (has('dissident') && unfree) P('You are on a list. You have accepted what that means.');
     if (has('loyal') && unfree) P('You attested. You tell yourself everyone did.');
     if (has('militia')) P('You took up with men who solve things by force. Some of what you did you do not discuss.');
+    if (has('awake')) P('You no longer need to know what the world is made of. You are awake in it, which turned out to be a different thing from understanding it.');
+    else if (has('seeker')) P('You still sit, most mornings, and look for what is looking. It has not made your life easier. It has made it yours.');
+    if (has('witness')) P('Somewhere in the largest mind on Earth is a sentence you gave it that it could not derive and chose to keep.');
+    if (has('veiled') && !has('awake')) P('You see the world through the Veil: clean streets, kind light, bad news softened. You know there is an unedited version. You have not looked at it in years.');
     if (has('believer')) P('You still take your questions to the system and do what it says. You are at peace. You could not say whether that is the same as being free.');
     if (has('drifter')) P('Most of your waking hours are spent in worlds built to hold your attention. They do.');
     if (has('forked')) P('There are several of you now. You have dinner together on Sundays.');

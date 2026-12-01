@@ -14,6 +14,7 @@ for (let n = 0; n < N; n++) {
     if (G.phase === 'event') {
       const v = SG.view(G); if (!v.text || /undefined|\{[a-zA-Z]+\}/.test(v.text)) throw new Error('bad text ' + v.id + ': ' + v.text);
       seen[v.id] = (seen[v.id] || 0) + 1; events++; if (v.id === 'quiet') quiet++;
+      if (r() < 0.4) SG.probe(G, pick(['social', 'mind', 'grit']));
       const ok = v.choices.filter(c => !c.locked); if (!ok.length) throw new Error('no legal choice in ' + v.id);
       const res = SG.choose(G, pick(ok).i);
       if (!res.text || /undefined|NaN|\{[a-zA-Z]+\}/.test(res.text)) throw new Error('bad result ' + v.id + ': ' + res.text);

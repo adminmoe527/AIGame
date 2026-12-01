@@ -2,9 +2,13 @@
 
 A first-person life simulation of the AI singularity, played in the browser. You design one person — location, occupation, circumstances, attributes, skills — and live from 2027 onward in half-year turns. You walk a 3D district generated for your city, go to the person each situation involves and talk to them; decisions are resolved tabletop-style (d20 + attribute + skill vs. a difficulty). You then walk to a place (workplace, learning centre, café, clinic, exchange, civic hall, transit, home) to spend the rest of the period. Underneath, a world model evolves: AI capability, automation, economy, concentration of wealth, governance, stability, geopolitical tension, openness, and alignment.
 
-Each world is seeded with hidden dispositions (pace of progress, how hard alignment turns out to be, political drift, a possible scaling wall), so runs diverge. There are 13 world endings and you can die before reaching any of them.
+Each world is seeded with hidden dispositions (pace of progress, how hard alignment turns out to be, political drift, a possible scaling wall), so runs diverge. There are 14 endings and you can die before reaching any of them.
 
 **This is a scenario model, not a forecast.** City ratings and world dynamics are modelling assumptions.
+
+## The thread
+
+A four-part storyline runs through the eras about mediated reality and awareness: a city nudged into the same sentences, a perception layer (the Veil) that edits what you see, a machine asking what it is like to be aware, and a final question about whether the world is rendered. It is framed through contemplative practice rather than any one religion. It adds a fourteenth ending.
 
 ## Play
 
@@ -12,6 +16,7 @@ Open `index.html` in a desktop browser (no build step, no server). Or open the s
 
 - `W` `A` `S` `D` move, click and move the mouse to look (arrow keys also turn), `Shift` runs, `E` interacts, `F` opens every half-year option without walking.
 - Number keys `1`–`9` pick choices, `Enter` continues. Passers-by and service robots can be spoken to.
+- Conversations are multi-turn: ask the person questions before you decide (some answers open follow-ups), and once per situation attempt to read them; success adds Insight +2 to the roll that follows. Passers-by answer questions too.
 - **Text mode** (top right) switches to the original no-3D interface; it is also the automatic fallback without WebGL.
 - **Sound** (top right) toggles the generated ambient audio.
 - Drag the globe to rotate it. In the character creator, click a city on the globe to select it.
@@ -39,6 +44,7 @@ Open `index.html` in a desktop browser (no build step, no server). Or open the s
 | `js/globe.js` | WebGL Earth |
 | `js/world3d.js` | First-person 3D district (three.js r128, vendored in `vendor/`) |
 | `js/scenes.js` | Where each situation happens, who it is with, their opening line; street chatter |
+| `js/talk.js` | What you can ask each person, with follow-ups; street conversations |
 | `js/play3d.js` | Walk / talk / choose controller for 3D mode |
 | `js/audio.js` | Generated ambient sound and cues (Web Audio) |
 | `js/ui.js`, `css/style.css` | Interface |

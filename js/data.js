@@ -130,6 +130,7 @@ window.SG = window.SG || {};
     uploaded: 'Emulated mind', forked: 'Runs in parallel', kept: 'Kept', loyal: 'Attested loyal', unhoused: 'Unhoused',
     refugee: 'Displaced person', offworld: 'Off-world', estranged: 'Estranged', ubiLocal: 'Basic income enrolled',
     fluent: 'AI-fluent', screened: 'Medically screened', crime: 'Criminal record', provided: 'Provisioned', drifter: 'Lives in simulations',
+    seeker: 'Contemplative practice', clear: 'Sees the seams', veiled: 'Wears the Veil', awake: 'Awake', witness: 'Answered the machine',
     fabricator: 'Home fabricator', treatyVoice: 'Treaty advocate', signoff: 'Licensed sign-off'
   };
 })(window.SG);

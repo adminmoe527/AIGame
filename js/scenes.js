@@ -69,6 +69,10 @@ window.SG = window.SG || {};
     climate_hit: S('home', 'Your neighbor', 'It isn’t breaking. The grid is failing district by district. What’s your plan?'),
     evicted: S('home', 'Enforcement agent', 'You have until the end of the week. I am required to read you this notice.', 'robot'),
     breakdown: S('self', 'Your body', ''),
+    thread_glitch: S('home', 'Ione', 'You heard it too. The second man.'),
+    thread_veil: S('clinic', 'Ione', 'They’re fitting them inside. It takes four minutes. I thought someone should stand out here.'),
+    thread_source: S('library', 'A research instance', 'Thank you for coming. I have a question I cannot answer by reading.', 'robot'),
+    thread_waking: S('transit', 'Ione', 'I wanted you to hear this from a person.'),
     quiet: S('self', 'An ordinary half-year', '')
   };
   // Which place each half-year activity happens at.

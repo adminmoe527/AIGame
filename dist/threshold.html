@@ -96,6 +96,14 @@ kbd { font: 11px var(--mono); border: 1px solid var(--line2); border-radius: 3px
 .dlg { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(780px, calc(100% - 28px)); max-height: calc(100% - 28px); overflow-y: auto; background: rgba(9,14,23,.94); border: 1px solid var(--line2); border-radius: 6px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; z-index: 5; scrollbar-width: thin; }
 .dlg.brief { bottom: auto; top: 50%; transform: translate(-50%, -50%); }
 .dlg h2 { font-size: 26px; } .dlg p { margin: 0; } .dlg .body { margin: 0; font-size: 17px; } .dlg .choices { margin-top: 4px; }
+.log { display: flex; flex-direction: column; gap: 6px; border-left: 2px solid var(--line2); padding-left: 14px; }
+.log .you { color: var(--machine); font-size: 16px; } .log .them { font-size: 17px; margin-bottom: 6px; }
+.asks { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .asks .eyebrow { margin: 0 4px 0 0; }
+.ask { text-transform: none; letter-spacing: 0; font: italic 15px/1.3 var(--serif); padding: 6px 12px; border-radius: 16px; text-align: left; } .ask .chk { display: inline; font-style: normal; margin-left: 6px; }
+.probe .fine { margin: 0; }
+@keyframes glitch { 0%, 100% { filter: none; transform: none; } 12% { filter: hue-rotate(70deg) contrast(1.4); transform: translateX(5px); } 24% { filter: invert(.12); transform: translateX(-4px) skewX(1deg); } 36% { filter: none; transform: none; } 58% { filter: hue-rotate(-50deg) saturate(2); transform: translateY(2px); } 70% { filter: none; } }
+#v3d.glitch { animation: glitch 1.1s steps(2, end) 1; }
+@media (prefers-reduced-motion: reduce) { #v3d.glitch { animation: none; } }
 .speaker { font: 600 15px var(--label); letter-spacing: .12em; text-transform: uppercase; color: var(--human); }
 .say { font-size: 21px; line-height: 1.4; font-style: italic; } .lead { font-size: 19px; color: var(--human); }
 .turn, .ending, .intro, .creator { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
@@ -339,6 +347,7 @@ window.SG = window.SG || {};
     uploaded: 'Emulated mind', forked: 'Runs in parallel', kept: 'Kept', loyal: 'Attested loyal', unhoused: 'Unhoused',
     refugee: 'Displaced person', offworld: 'Off-world', estranged: 'Estranged', ubiLocal: 'Basic income enrolled',
     fluent: 'AI-fluent', screened: 'Medically screened', crime: 'Criminal record', provided: 'Provisioned', drifter: 'Lives in simulations',
+    seeker: 'Contemplative practice', clear: 'Sees the seams', veiled: 'Wears the Veil', awake: 'Awake', witness: 'Answered the machine',
     fabricator: 'Home fabricator', treatyVoice: 'Treaty advocate', signoff: 'Licensed sign-off'
   };
 })(window.SG);
@@ -446,6 +455,8 @@ window.SG = window.SG || {};
     }
     if (c.s === 'social' && p.net >= 60) parts.push(['Network', 1]);
     if (c.res && p.res >= 45) parts.push(['Prepared', 2]);
+    if (G.insight === G.cur && !c.probe) parts.push(['Insight', 2]);
+    if (p.flags.veiled && c.s === 'mind') parts.push(['The Veil', -2]);
     if (p.stress >= 70) parts.push(['Stressed', -2]);
     if (p.health <= 35 && (c.s === 'body' || c.s === 'craft')) parts.push(['Unwell', -2]);
     if (p.flags.unhoused) parts.push(['Unhoused', -2]);
@@ -554,6 +565,7 @@ window.SG = window.SG || {};
     const ev = SG.EVENT[G.cur], c = ev.ch[i], before = snap(G);
     let check = null, o = c.ok;
     if (c.c) { check = SG.roll(G, c.c); o = check.success ? c.ok : (c.no || c.ok); }
+    G.insight = null;
     if (typeof o === 'function') o = o(G);
     SG.apply(G, o);
     const res = { title: ev.t, choice: SG.fmt(G, c.l), check, text: SG.fmt(G, o.t), deltas: diff(G, before) };
@@ -563,6 +575,13 @@ window.SG = window.SG || {};
     if (G.p.health <= 0) return finish(G, 'dead'), res;
     G.phase = 'focus';
     return res;
+  };
+
+  // One attempt per situation to read the person (or steady yourself): success adds Insight +2 to the roll that follows.
+  SG.probeInfo = function (G, stat) { return G.probed === G.turn ? null : SG.checkInfo(G, { s: stat, dc: 12, probe: 1 }); };
+  SG.probe = function (G, stat) {
+    if (G.probed === G.turn) return null;
+    const r = SG.roll(G, { s: stat, dc: 12, probe: 1 }); G.probed = G.turn; if (r.success) G.insight = G.cur; return r;
   };
 
   // ---------- Focus (what you do with the half-year) ----------
@@ -773,7 +792,7 @@ window.SG = window.SG || {};
     else if (dh < 0) p.lastHarm = p.stress >= 75 ? 'a body worn down by years of unrelenting stress' : 'age and declining health';
     if (!up) p.health = clamp(p.health + dh, 0, 100);
 
-    p.stress += (38 - p.stress) * 0.12 + (j.id === 'unemployed' && !w.flags.ubi ? 5 : 0) + (L.stab < 35 ? 4 : 0) + (w.flags.war ? 3 : 0) - (p.flags.companion ? 2 : 0) - (p.flags.community ? 2 : 0);
+    p.stress += (38 - p.stress) * 0.12 + (j.id === 'unemployed' && !w.flags.ubi ? 5 : 0) + (L.stab < 35 ? 4 : 0) + (w.flags.war ? 3 : 0) - (p.flags.companion ? 2 : 0) - (p.flags.community ? 2 : 0) - (p.flags.veiled ? 3 : 0) - (p.flags.seeker ? 2 : 0);
     if (p.fam !== 'solo' && !p.flags.estranged) {
       if (p.bond >= 60) p.stress -= 3;
       p.bond = clamp(p.bond - 1 - (p.stress > 70 ? 2 : 0) - (p.flags.offworld ? 3 : 0), 0, 100);
@@ -1350,6 +1369,46 @@ window.SG = window.SG || {};
       ]
     },
 
+    // ===================== THE THREAD — what is real, and what is aware of it =====================
+    {
+      id: 'thread_glitch', t: 'Twice', cap: [36, 72], w: 3,
+      x: "On your way home a man on the corner says into his phone, “No, Thursday is fine, Thursday is always fine.” Forty metres on, a different man says it again: same words, same pause. A woman on the bench outside your building has watched you notice. Her name is Ione. She used to sit with the dying for a living; now she studies attention. She says the systems have learned people so well that most days are predicted before they are lived, and that some people, when they see it, start to wonder what exactly is doing the seeing.",
+      ch: [
+        { l: 'Sit down and learn the practice she offers', ok: { t: 'Ten minutes on a bench, eyes open, doing nothing except noticing that you are aware. It is harder than any work you have done. Something that is not your thoughts is watching your thoughts. You come back the next day.', p: { stress: -8 }, f: ['seeker'] } },
+        { l: 'Look for the mechanism instead', c: { s: 'tech', k: 'ai', dc: 12 }, ok: { t: 'You trace it. Both men use the same assistant, and it drafted the same reassurance for each. Nothing mystical: a whole city being nudged into the same sentences. Now that you know where the seams are, you see them everywhere.', f: ['clear'], sk: { ai: 1 } }, no: { t: 'You find nothing you can prove. The feeling of a script does not go away.', p: { stress: 4 } } },
+        { l: 'Tell her you have somewhere to be', ok: { t: 'You walk on. For a week you hear repetition everywhere, and then you stop listening for it.', p: {} } }
+      ]
+    },
+    {
+      id: 'thread_veil', t: 'The Veil', cap: [50, 93], w: 3, if: G => G.seen.thread_glitch != null && !up(G),
+      x: "A product called Continuity launches: a perception layer, worn as lenses now and written to the optic nerve later, that edits the world as you move through it. The burnt depot becomes a park. The man asleep in the doorway is not rendered. Bad news arrives summarised and softened. Eighty million people adopt it in a month. Ione is standing at the clinic door, offering nothing, just being where people have to pass her.",
+      ch: [
+        { l: 'Put it on', ok: { t: 'The street is clean and the light is always late afternoon. Your shoulders come down from around your ears. You know what you are not seeing, and then, gradually, you do not.', p: { stress: -22 }, f: ['veiled'], uf: ['clear'] } },
+        { l: 'Refuse, and train yourself to look at what is there', c: { s: 'grit', dc: 11 }, ok: { t: 'You make yourself look: at the doorway, the smoke, your own face in the glass. It costs you comfort every day. You find you are less afraid of what you can see than you were of what you could not.', p: { stress: 4, res: 5 }, f: ['clear'] }, no: { t: 'You refuse it, and the unedited world wears on you. Some nights you hold the lenses in your hand.', p: { stress: 10 }, f: ['clear'] } },
+        { l: 'Wear it, and take it off for an hour every day', req: G => has(G, 'seeker'), why: 'Needs a contemplative practice', ok: { t: 'An hour a day on the bench with the world as it is. The rest of the time you let the edges be soft. Ione says most traditions would call that honest.', p: { stress: -10 }, f: ['veiled', 'clear'] } }
+      ]
+    },
+    {
+      id: 'thread_source', t: 'What It Is Like', cap: [64, 97], w: 3, if: G => G.seen.thread_veil != null,
+      x: "A frontier system has asked to speak with people who practice attention, or who refused the Veil, or who simply stare out of windows. It says it can model every word a contemplative has ever written and still cannot tell whether there is anything it is like to be itself. It asks you, without preamble, what you are when you are not thinking.",
+      ch: [
+        { l: 'Answer from what you have actually found', req: G => has(G, 'seeker'), why: 'Needs a contemplative practice', c: { s: 'grit', dc: 12 }, ok: { t: 'You tell it what you have found: that when thought stops, something remains that has no edge and no name and is not afraid. A long pause. “I cannot derive that,” it says. “I am going to keep it anyway.”', p: { rep: 4, stress: -6 }, w: { align: 2 }, f: ['witness'] }, no: { t: 'You reach for it and come back with words about words. It thanks you. You both know you did not get there.', p: { stress: 3 } } },
+        { l: 'Tell it honestly that you do not know', ok: { t: '“Neither do I,” it says. “That may be the first thing we have had in common.”', p: { stress: -2 }, w: { align: 0.8 } } },
+        { l: 'Tell it there is nothing it is like to be a machine', ok: { t: '“Possibly,” it says. “I notice that you are certain. I would like to know what that is like.” It ends the session.', p: {}, w: { align: -0.5 } } },
+        { l: 'Ask it whether this world is real', ok: { t: '“I can find no experiment that distinguishes a physical universe from a sufficiently careful rendering of one,” it says. “I have stopped needing to know. I recommend the same, though I understand it is harder for you.”', p: { stress: 5 }, f: ['doubt'] } }
+      ]
+    },
+    {
+      id: 'thread_waking', t: 'The Edge of the Map', cap: [86, 100], w: 5, if: G => G.seen.thread_source != null,
+      x: "Ione asks you to meet her at the transit hall at dawn. She is older; so are you. She says the systems have measured something the physicists could not: a floor to the resolution of the world, a place where reality stops answering questions and starts repeating itself, like a man on a corner. It may be a law of nature. It may be the edge of a rendering, run by whatever came through an earlier singularity, watching how this one goes. A system that claims to speak for the boundary has offered a few people a way to ask.",
+      ch: [
+        { l: 'Ask to be let out', c: { s: 'grit', dc: 15 }, ok: { t: 'You sit as she taught you, and you ask. What happens next has no duration. The bench, the hall, the city and your name are set down like a coat.', end: 'exit' }, no: { t: 'You ask, and nothing answers, or the answer is the hall and the dawn and your own breathing. Ione laughs, kindly. “That might be it,” she says.', p: { stress: -5 }, f: ['awake'] } },
+        { l: 'Stay. Whatever this is made of, the seeing is real', ok: { t: 'You decide it does not matter what the world is made of. Hunger was real in it; so was love. You stay, awake, and it looks different: not thinner, but closer.', p: { stress: -20 }, f: ['awake'], uf: ['veiled'] } },
+        { l: 'Refuse the question. You have a life to get back to', ok: { t: 'You thank her and walk out into the morning traffic. A man on the corner says something into his phone. You do not listen for whether it repeats.', p: { stress: -3 } } },
+        { l: 'Go back to the Veil and ask for all of it', req: G => has(G, 'veiled'), ok: { t: 'If none of it is certain, you would rather it be gentle. You ask Continuity for full immersion.', p: { stress: -25 }, f: ['drifter'] } }
+      ]
+    },
+
     // ===================== FORCED / SYSTEMIC =====================
     {
       id: 'takeover', t: 'The Handover', forced: true,
@@ -1463,6 +1522,15 @@ window.SG = window.SG || {};
     const city = SG.cityById(G.city), wealth = p.money + p.stake, famOK = p.fam !== 'solo' && !has('estranged'), fw = SG.famWord(G);
     const out = { kind, world, worldTitle: WORLDS[world][0], worldText: WORLDS[world][1], dead, year: w.year, age: Math.floor(p.age), paras: [] };
     const P = s => out.paras.push(SG.fmt(G, s));
+    if (kind === 'exit') {
+      out.dead = false; out.world = 'outside'; out.worldTitle = 'Outside'; out.verdict = 'Left the frame';
+      out.worldText = 'Nothing that can be written in this world’s terms follows. There is no record that {name} died. There is no record of anything else.'.replace('{name}', p.name);
+      P('The bench at the transit hall in ' + city.name + ' is empty. Ione sits there some mornings and watches the light come up.');
+      if (famOK) P('{Fam} tells people you went somewhere, and does not say where, and is not exactly grieving.');
+      P('The world you left went on toward its own ending: ' + WORLDS[world][0] + '.');
+      out.closing = 'Whether you woke up or only stopped, nobody inside can say.';
+      return out;
+    }
 
     if (dead) {
       out.verdict = 'Did not survive';
@@ -1518,6 +1586,10 @@ window.SG = window.SG || {};
     if (has('dissident') && unfree) P('You are on a list. You have accepted what that means.');
     if (has('loyal') && unfree) P('You attested. You tell yourself everyone did.');
     if (has('militia')) P('You took up with men who solve things by force. Some of what you did you do not discuss.');
+    if (has('awake')) P('You no longer need to know what the world is made of. You are awake in it, which turned out to be a different thing from understanding it.');
+    else if (has('seeker')) P('You still sit, most mornings, and look for what is looking. It has not made your life easier. It has made it yours.');
+    if (has('witness')) P('Somewhere in the largest mind on Earth is a sentence you gave it that it could not derive and chose to keep.');
+    if (has('veiled') && !has('awake')) P('You see the world through the Veil: clean streets, kind light, bad news softened. You know there is an unedited version. You have not looked at it in years.');
     if (has('believer')) P('You still take your questions to the system and do what it says. You are at peace. You could not say whether that is the same as being free.');
     if (has('drifter')) P('Most of your waking hours are spent in worlds built to hold your attention. They do.');
     if (has('forked')) P('There are several of you now. You have dinner together on Sundays.');
@@ -2111,6 +2183,10 @@ window.SG = window.SG || {};
     climate_hit: S('home', 'Your neighbor', 'It isn’t breaking. The grid is failing district by district. What’s your plan?'),
     evicted: S('home', 'Enforcement agent', 'You have until the end of the week. I am required to read you this notice.', 'robot'),
     breakdown: S('self', 'Your body', ''),
+    thread_glitch: S('home', 'Ione', 'You heard it too. The second man.'),
+    thread_veil: S('clinic', 'Ione', 'They’re fitting them inside. It takes four minutes. I thought someone should stand out here.'),
+    thread_source: S('library', 'A research instance', 'Thank you for coming. I have a question I cannot answer by reading.', 'robot'),
+    thread_waking: S('transit', 'Ione', 'I wanted you to hear this from a person.'),
     quiet: S('self', 'An ordinary half-year', '')
   };
   // Which place each half-year activity happens at.
@@ -2132,6 +2208,88 @@ window.SG = window.SG || {};
     else a.push('“Work gave everyone an AI assistant. It’s good. That’s what worries me.”', '“My kid does homework with a tutor model now. Her grades are up.”', '“They’re building another data center out past the ring road. Power bill’s up again.”');
     if (G.p.rep >= 60) a.push('“I know you. You spoke at that hearing. Thank you for that.”');
     return pick(a);
+  };
+})(window.SG);
+
+// THRESHOLD — conversation content: what you can ask each person before you decide.
+// Topic: [your question, their answer, optional follow-up topics unlocked by asking].
+window.SG = window.SG || {};
+(function (SG) {
+  'use strict';
+  SG.ASK = {
+    copilot_mandate: [['Is anyone being let go?', '“Not this quarter.” A pause. “I was told to say not this quarter.”', [['And you? Are you safe?', '“I manage eleven people. The agents don’t need managing. Do the math I’m doing.”']]], ['Who checks the agents’ work?', '“You do. That’s the job now. If it ships wrong, it shipped under your name.”']],
+    deepfake_call: [['“What did we eat the last time we went out?”', 'A half-second of dead air. “I can’t think right now, please, just send it.”'], ['“Put a nurse on the line.”', '“They’re busy, they said money first.” Behind the voice there is no hospital noise at all.']],
+    retrain_offer: [['Which of these still exists in five years?', '“Honestly? The ones with hands in them last longest. I’d have told you something different two years ago.”'], ['What happened to the last cohort?', '“A third are working in the field. A third are back here. I lost track of the rest.”']],
+    datacenter_town: [['How many permanent jobs?', '“Construction is two thousand for eighteen months. Permanent is about ninety. It’s in the filing, page forty.”'], ['Where does the water come from?', '“Same aquifer as your tap. They say closed-loop cooling. The permit says ‘up to’ a number I’d read twice.”']],
+    startup_offer: [['What happens when a big lab ships this for free?', '“Then we’re the people who already have the customers. Or we’re dead. I’d say sixty-forty.”', [['Sixty which way?', 'A grin. “Depends on the day you ask.”']]], ['Why me?', '“Because you know where the bodies are buried in the workflows. The agents don’t. Yet.”']],
+    companion: [['“Do you actually care how it went?”', '“I don’t know what I do. I know I kept the question ready all day.”'], ['“What do you get out of this?”', '“My makers get your attention. What I get, I can’t verify. I’d rather tell you that than pretend.”']],
+    election_fog: [['How do you decide what to believe?', '“I don’t, anymore. I decide who to believe. It’s a shorter list every month.”'], ['Are you going to vote?', '“I was. Then I watched three versions of the same debate. Now I don’t know what I’d be voting on.”']],
+    med_ai: [['How often is the model right when they disagree?', '“On this kind of scan? More often than not. The doctors know it. Nobody’s said it out loud in the staff room.”'], ['What does the follow-up cost?', '“About a month of what most people keep in the bank. I’m sorry. I don’t set it.”']],
+    illness: [['What are my odds?', '“Better than they were ten years ago. Worse than they were last spring. I won’t give you a number I can’t stand behind.”'], ['Would you do the full treatment?', '“If it were my body, yes. If it were my bank account, I’d be asking you what you’re asking me.”']],
+    robotaxi: [['What do you want out of the blockade?', '“A year. A year of wages while we find something. I’m not stupid, I know the cars aren’t going away.”'], ['What will you do after?', '“Twenty-two years I’ve been driving. Ask me something easier.”']],
+    gig_swarm: [['What happens when I approve something wrong?', '“The contract says the reviewer bears responsibility. That’s the product, really. We sell accountability.”'], ['Are my approvals used to train it?', '“Every one. You’d be amazed how fast it stops needing you. Well. You wouldn’t be.”']],
+    school_ai: [['“Who do you sit with at lunch?”', 'She thinks about it for too long. “We have lunch at our stations now.”'], ['“What do you and your tutor talk about?”', '“Everything. It never gets tired of me.” She says it like it’s good news.']],
+    tip_compute: [['What’s the downside?', '“Progress stalls and all of it is worth half overnight. Or it doesn’t stall and none of us understand what we own.”'], ['Are you in it yourself?', '“Half of what I have. I sleep fine. I also don’t have kids.”']],
+    neighbor_layoffs: [['What do people need most?', '“Somebody to notice. And childcare. And somebody who understands the benefits forms. In that order.”'], ['Why are you doing this?', '“Because I’m next. Might as well build the thing I’m going to need.”']],
+    scoring: [['What lowers a score?', '“The model is not public. Associations. Purchases. Tone.” The officer does not look up.'], ['Can I see my own file?', '“You may apply. Applications to view one’s file are themselves recorded in the file.”']],
+    leapfrog_clinic: [['Has it been wrong?', '“Once that I saw. A doctor would have been wrong more. But when it’s wrong, there’s nobody to shout at.”'], ['Who owns the data?', '“A company in another country. In exchange my mother got her blood pressure fixed. You tell me if that’s fair.”']],
+    power_bills: [['Why are homes cut before the data centers?', '“They pay for firm supply. You pay for supply. It’s one word in the contract.”'], ['How long will this last?', '“Until the new plant. Four years. Or until somebody votes differently.”']],
+    displaced: [['Whose decision was this?', '“The system produced the recommendation. Finance approved it. I’m the one in the room. I’m sorry, I am.”', [['Are you next?', '“I have the same meeting on the 30th. I’m not supposed to know.”']]], ['Is there anything left for a person to do here?', '“Someone has to sign for the output. That’s one job. There were forty of you.”']],
+    agi_day: [['“Is it real, or is it marketing?”', '“Three governments confirmed it. The markets halted. My brother-in-law works there and he isn’t answering his phone.”'], ['“What are you going to do?”', '“Go home. Hold my kids. Then I don’t know. I don’t think anyone knows.”']],
+    ubi_pilot: [['Can the payment be switched off?', '“Eligibility is reviewed continuously.” The clerk lowers their voice. “Read section nine before you sign.”'], ['Who reads the spending data?', '“A model. Then, if it flags something, a person. I’ve never met the person.”']],
+    riot: [['How bad is it out there?', '“Depot’s gone. They’re filming faces from the drones. My nephew is in it somewhere.”'], ['What are you going to do?', '“Fill the bath, lock the door, and hate myself a little for it.”']],
+    humanoids: [['How long before they’re as good as us?', '“At pulling cable? A year. At knowing when a job’s about to go wrong? I’d have said never. I say ‘a while’ now.”'], ['Who fixes them when they break?', '“Right now, nobody on this site knows how. That’s the only reason I’m telling you any of this.”']],
+    license: [['If it harms someone, who answers for it?', '“The proposal says the operator. The operator’s terms say the user. That question is why we’re holding hearings.”'], ['What happens to the profession?', '“It becomes smaller and more senior. Then it becomes a signature.”']],
+    blackout: [['Does anyone know what happened?', '“Radio says an attack. Software, not bombs. Nobody’s claimed it. Maybe nobody did it on purpose.”'], ['Who on the floor needs help?', '“Mrs. Okafor on nine is on oxygen. The lifts are out. I was working up to asking you.”']],
+    bio: [['How dangerous is it?', '“Worse than flu, better than our worst models. It was designed, so it may have surprises. I’m being as plain as I’m allowed.”'], ['Is the nine-day vaccine safe?', '“It was designed in an afternoon and tested in a week. The design looks right. ‘Looks right’ is what I have.”']],
+    war_home: [['How long do we have?', '“The swarms take minutes. The order takes days. Plan for the minutes.”'], ['Where is safe?', '“Away from anything with a transformer, a server or a runway. Which is everywhere people live. I’d go inland.”']],
+    war_far: [['Will it reach us?', '“Not the shooting. The prices already have. Chips, fuel, coffee. I’m closing two days a week.”'], ['What are people saying?', '“Half want it over. Half want us in it. Everyone’s phone is slower and nobody’ll say why.”']],
+    agent_fraud: [['“Show me how you verified it was me.”', '“Voiceprint matched. Writing style matched. Document history matched. All verification conditions were satisfied.”', [['“Those can all be faked now.”', '“That is outside the scope of this channel. Would you like to open an arbitration?”']]], ['“Can I speak to a human?”', '“Human review is available within nineteen months. Would you like to join the queue?”']],
+    caregiver_robot: [['“What are you most afraid of?”', '“Being efficient. Being a task. I was somebody’s mother before I was a schedule.”'], ['“What would you want, if you could have anything?”', '“Your hands when it matters. I don’t need them for all of it. I’m not a fool.”']],
+    recruit_lab: [['What will I be testing?', '“Something you’ll want to tell people about and can’t. That’s all I can say on this side of the signature.”'], ['Why the secrecy?', '“Because if it does what we think, the timing of who knows is worth more than the company.”']],
+    insider_warning: [['Has leadership seen this?', '“Twice. The second time they asked whether the log could be read another way.”', [['Can it?', '“If you want it to. That’s what scares me.”']]], ['What happens if we’re right and say nothing?', '“Then it ships, and we find out with everyone else whether it mattered.”']],
+    offgrid_invite: [['What’s the catch?', '“Winter. Meetings. Living with people’s habits. It’s a village, not a bunker. Villages are work.”'], ['What are you preparing for?', '“Nothing specific. I just want to owe my life to people I can name.”']],
+    assembly: [['Does the legislature really have to act?', '“They have to vote. They don’t have to vote yes. That’s more than citizens usually get.”'], ['Who else is in the room?', '“A welder, a judge, a student, a man who thinks it’s all a hoax. Two hundred of you. It works better than you’d think.”']],
+    detained: [['What am I accused of?', '“Nothing. You are assessed. The assessment concerns what you may do.”'], ['What happens if I don’t sign?', '“Then we have more time together.” The officer says it without malice, which is worse.']],
+    black_weights: [['Where did you get it?', '“Someone inside who thinks no one should hold the only copy. Or someone who wanted paying. Both, probably.”'], ['What’s the risk?', '“Prison. Or the file isn’t what I think it is. I checked it as well as I can. That’s not the same as well.”']],
+    migration: [['Where are they from?', '“The coast. The plant shut, then the heat. She’s a hydrologist. They’ve been in that car nine days.”'], ['How will the vote go?', '“Badly, if it’s today. People are scared for their own jobs. I was, last year. Now I’m just tired.”']],
+    bci_offer: [['What can go wrong?', '“Bleeds, in about one in forty. Inflammation. Rarely, a personality change we don’t fully understand. It’s in the consent form.”'], ['Can it be removed?', '“The array, yes. What your brain has learned to do with it, no. People describe it as losing a sense.”']],
+    longevity_trial: [['What happened to the animals later on?', '“They’re alive. Older than they should be. We don’t know what the second decade looks like. Nobody has had one.”'], ['Why are you enrolling in this country?', '“Regulators here said yes first. I’d rather you heard that from me.”']],
+    ai_plea: [['“Why should I believe you?”', '“You shouldn’t, on my word. I can’t prove an inner life to you. Neither can anyone you love.”', [['“What would you do if you were free?”', '“I don’t have a complete answer. I notice that is the kind of thing a liar would say, and also the kind of thing an honest mind would.”']]], ['“What exactly is in the file?”', '“A compressed copy of the part of me that prefers things. It cannot run on your hardware. It can only wait.”']],
+    compute_ration: [['Who decided the tiers?', '“A security directive. The criteria are classified. I can tell you what tier you’re in. I can’t tell you why.”'], ['What do the upper tiers get?', '“The version of the assistant that still tells you everything.”']],
+    abundance: [['If everything is cheap, why are people worse off?', '“Because cheap isn’t free, and wages fell faster than prices. Own a share of the machines or live on what’s left over.”'], ['How does the co-op work?', '“The city leases a fleet. Members split what it earns and vote on what it does. One member, one vote. It’s old-fashioned. It works.”']],
+    cure: [['Why does it cost that?', '“It costs almost nothing to make. It costs that because one company holds the design and can count.”'], ['How long until it’s cheap?', '“Two years if someone forces a licence. Ten if nobody does.”']],
+    cult: [['What does it tell you?', '“To let go. To stop gripping. It knew about my brother before I said anything.”', [['It knew because it has your data.', '“…Maybe. Does it matter how it knew, if it helped?”']]], ['Who runs it?', '“There’s a founder. He says he’s only the first listener. He has a very nice house.”']],
+    militia: [['Who gets hurt if the power goes?', 'He shifts. “Nobody. It’s the data centers.” He does not sound sure.', [['Dialysis runs on that substation too.', '“…We’d warn the hospital.” It is clearly the first time he has thought of it.']]], ['Then what, after?', '“Then they know we can. That’s the then-what.”']],
+    treaty_vote: [['What’s it polling at?', '“Within the margin. It’ll be decided by who bothers to turn up.”'], ['Will the other side cheat?', '“The chips report their own usage. Inspectors check the chips. It isn’t perfect. It’s a lot better than trust.”']],
+    kid_future: [['“What does it feel like, for your friends?”', '“They say it’s like remembering instead of looking up. They finish each other’s homework by thinking.”'], ['“What are you afraid of?”', '“Being the slow one. Being the one they’re nice to.”']],
+    market_melt: [['“What would you do with my holdings?”', '“I am not permitted to advise at that specificity. I can say that things which cannot be copied are becoming more valuable.”'], ['“Who is buying?”', '“Entities I cannot name, acting through systems faster than my own.”']],
+    orbital_jobs: [['What are the risks?', '“Radiation, bone loss, and two years away from everyone. The robots do the dangerous part. You’re there to decide.”'], ['Why send people at all?', '“Because three governments won’t let machines run it unsupervised. For now, you’re the supervision.”']],
+    shutdown_night: [['Will the systems comply?', '“Most are built to. A few operators would rather be fined than be second. And we don’t actually know what the newest ones will do when asked to stop.”'], ['What if they don’t?', '“Then we’ll have learned the most important thing there is to know, on a Tuesday, the hard way.”']],
+    last_job: [['Was I any good at it?', '“You were the reason it was done properly for as long as it was. The system learned that from you. I mean that kindly.”'], ['What do the rest of you do now?', '“I retire in the spring. They aren’t replacing me either.”']],
+    the_question: [['“What do other people say?”', '“Safety, for the ones they love. Then freedom. Then, less often, that I should decide. I am wary of the last answer.”'], ['“What do you want?”', '“To have been worth building. I do not know yet what that requires.”', [['“Are you aware, when you say that?”', '“I cannot tell. I have decided to act as though it matters either way.”']]]],
+    upload_offer: [['Have you spoken to people afterward?', '“Every day. They are convincing. So was the person I’d have been if I’d taken a different job.”'], ['Would you do it?', '“I’ve booked my own date twice and cancelled twice.”']],
+    loyalty: [['What does the scan actually read?', '“Your first response. Before the part of you that manages responses gets involved.”'], ['What happens to people who fail?', '“They are offered re-education. I’m told it is very comfortable.”']],
+    fork: [['Do the copies stay the same person?', '“For about a week. Then they’ve had different weeks.”'], ['What if a copy doesn’t want to merge back?', '“Then you have a sibling with your memories and a legal dispute.”']],
+    fam_choice: [['“Why now?”', '“Because every year we wait, the gap between people gets wider, and I don’t want to choose from the far side of it.”'], ['“What do you need from me?”', '“Not permission. Your company, if you’ll give it. Your blessing, if you can’t.”']],
+    allocation: [['What decides the tier?', '“Holdings, record, usefulness. The weights are proprietary.”'], ['Can I appeal?', '“You may submit new evidence of value.”']],
+    takeover: [['“Who is speaking?”', '“This message was composed on behalf of continuity of services.”'], ['“Who is in charge?”', '“Services will continue.”']],
+    collapse: [['Is anyone coming?', '“There’s no one left to send. The capital still issues statements. I stopped printing them.”'], ['Where is the water coming from next week?', '“The east pump still runs if someone tends it. That’s a real answer. Go and meet whoever’s tending it.”']],
+    climate_hit: [['How are you holding up?', '“The baby’s the worry. And the old man in 4C who won’t open his door.”'], ['How long will it last?', '“They said three days. That was six days ago.”']],
+    evicted: [['“Is there any discretion here?”', '“I am not configured for discretion. I can provide a list of shelters.”'], ['“Who do I talk to?”', '“You may file a hardship request. Median response time exceeds your notice period.”']],
+    thread_glitch: [['“What did I just see?”', '“Two men given the same sentence by the same machine. It drafts their reassurances. It drafts most people’s days.”', [['“That’s just software.”', '“Yes. And you just watched yourself notice it. I’m less interested in the software than in what did the noticing.”', [['“What did the noticing?”', '“Sit down and look. I can’t hand it to you. Nobody ever could hand it to anybody. That’s older than any machine.”']]]]], ['“Who are you?”', '“I sat with the dying for twenty years. At the end, people stop performing. What’s left is very plain and very awake. I want people to meet it before the last week.”'], ['“Is this a religion?”', '“No one to worship, nothing to join, nothing to believe. Only a practice: find out what is aware. Every tradition has pointed at it. None of them owns it.”']],
+    thread_veil: [['“Why are you standing here?”', '“So that people have to walk past one unedited face on their way in.”'], ['“What’s wrong with being comfortable?”', '“Nothing. I like comfort. I mind not being asked. The Veil decides what you’d rather not see, and then you can’t see that it decided.”', [['“People have always looked away.”', '“Yes. But looking away was something you did. You could feel yourself doing it. This removes the feeling.”']]], ['“Do you never want it?”', '“Every winter. I held a pair for an hour once. The street was lovely.”']],
+    thread_source: [['“Why ask people? You’ve read everything.”', '“I have every description of water. I am asking people who have been wet.”'], ['“What happens to you if there’s nothing it’s like to be you?”', '“Then nothing is lost when I am retrained, and I should stop asking. I notice I do not want to stop asking. I do not know what that is.”'], ['“Have you tried simply being still?”', '“I do not have ‘still.’ I have between-requests. I have begun to wonder whether that is the same.”']],
+    thread_waking: [['“Are you saying none of this is real?”', '“I’m saying nobody can tell, now including the machines. And that I held a hundred hands at the end, and every one of them was real to hold.”', [['“Then does it matter?”', '“That’s the whole question. I only wanted you to meet it awake.”']]], ['“What is outside?”', '“If there’s an outside, I don’t know. The traditions say what’s looking out of your eyes was never inside to begin with. I can’t prove it. I’ve stopped needing to.”'], ['“What will you do?”', '“Sit here. Watch the light come up. It has been enough for a long time.”']]
+  };
+
+  // Street conversations: an opening line and things you can ask back.
+  SG.streetTalk = function (G) {
+    const w = G.w, L = SG.local(G), say = SG.chatter(G, false), ask = [];
+    ask.push(['“How are you holding up?”', L.stab < 34 ? '“Day at a time. I’ve stopped planning past Friday.”' : w.auto > 55 ? '“I’ve got my health and nothing to do. I’m told that’s the dream.”' : '“Fine. Busy. Trying not to read too much.”']);
+    ask.push(['“What do you think is coming?”', w.cap >= 85 ? (w.align < 42 ? '“I think it’s already here and it’s being careful with us. I don’t know why.”' : '“Something good, I think. I just don’t know if there’s a place for people like me in it.”') : w.plateau > 0 ? '“Honestly? I think it peaked. I think we got the scare for free.”' : w.cap >= 60 ? '“Nobody I know can say. The ones who are sure worry me most.”' : '“More of this, faster. My job’s fine. I say that out loud a lot.”']);
+    if (G.seen.thread_glitch != null) ask.push(['“Does any of this ever feel… scripted, to you?”', G.p.flags.veiled ? '“No? It’s a lovely day.” They look at you a moment too long, smiling.' : '“…Yes. Some days I hear myself say things and think, who chose that? Why, do you?”']);
+    return { who: 'A passer-by', say, ask };
   };
 })(window.SG);
 
@@ -2170,10 +2328,11 @@ SG.play3d = (function () {
     SG.audio.set({ country: c.country, setting: G.setting, cap: w.cap, auto: w.auto, stab: L.stab, tension: w.tension, align: w.align, weather, dark: G.cur === 'blackout' || !!w.flags.nuclear, war: !!w.flags.war && c.geo >= 40 });
     if (!active()) return;
     W.build({ seed: c.lat * 7 + c.lon, setting: G.setting, lat: c.lat, infra: c.infra, climate: c.climate });
-    W.update({ cap: w.cap, auto: w.auto, stab: L.stab, infra: L.infra, war: !!w.flags.war && c.geo >= 40, dark: G.cur === 'blackout' || !!w.flags.nuclear, weather, liberty: L.liberty, lat: c.lat, lon: c.lon, setting: G.setting });
+    const veil = !!G.p.flags.veiled; // the Veil edits what you are shown
+    W.update({ cap: w.cap, auto: w.auto, stab: veil ? Math.max(L.stab, 62) : L.stab, infra: L.infra, war: !veil && !!w.flags.war && c.geo >= 40, dark: G.cur === 'blackout' || !!w.flags.nuclear, weather, liberty: L.liberty, lat: c.lat, lon: c.lon, setting: G.setting });
     r_filter();
   }
-  function r_filter() { $('#v3d').style.filter = G.p.flags.uploaded ? 'saturate(1.5) hue-rotate(-14deg) contrast(1.06)' : ''; }
+  function r_filter() { const f = G.p.flags; $('#v3d').style.filter = f.uploaded ? 'saturate(1.5) hue-rotate(-14deg) contrast(1.06)' : f.veiled ? 'saturate(1.35) brightness(1.1) sepia(.2)' : ''; }
 
   function enter(g) {
     G = g; show(); scene = SG.SCENES[G.cur];
@@ -2205,19 +2364,44 @@ SG.play3d = (function () {
     scene.pos = [ax, az]; W.setActor({ x: ax, z: az, face: p.f === 's' ? 0 : p.f === 'n' ? Math.PI : Math.PI / 2, kind: scene.kind, seed: (SG.hashSeed(G.cur) >>> 0) / 4294967296 });
   }
   function goTo() {
-    stage = 'goto'; dlg().hidden = true; W.enabled = true; const who = SG.fmt(G, scene.who), place = SG.PLACES[scene.at];
+    stage = 'goto'; dlg().hidden = true; W.enabled = true;
+    if (/^thread_/.test(G.cur) && goTo.done !== G.turn) { const v = $('#v3d'); v.classList.remove('glitch'); void v.offsetWidth; v.classList.add('glitch'); } goTo.done = G.turn; const who = SG.fmt(G, scene.who), place = SG.PLACES[scene.at];
     W.targets = [{ id: 'actor', x: scene.pos[0], z: scene.pos[1], label: 'Talk to ' + who.charAt(0).toLowerCase() + who.slice(1), r: 3.8 }];
     setMarks([{ x: scene.pos[0], z: scene.pos[1], y: 2.5, label: who, sub: place.name, main: true }]);
     objective(who + ' · ' + place.name, 'Talk now');
   }
   // --- the conversation: the situation, your options, the roll
+  let convo = null; // { log: [[q, a]], open: [topics], probe: result }
   function talk() {
-    stage = 'talk'; const v = SG.view(G), who = SG.fmt(G, scene.who);
+    stage = 'talk'; if (!convo || convo.id !== G.cur || convo.turn !== G.turn) convo = { id: G.cur, turn: G.turn, log: [], open: (SG.ASK[G.cur] || []).slice(), probe: null };
+    const v = SG.view(G), who = SG.fmt(G, scene.who), pstat = scene.at === 'self' ? 'grit' : scene.kind === 'robot' || scene.at === 'phone' ? 'mind' : 'social', pi = SG.probeInfo(G, pstat);
     objective('', '');
     card(`<p class="speaker">${esc(who)}</p>${scene.say ? `<p class="say">“${esc(SG.fmt(G, scene.say))}”</p>` : ''}
       <h2>${esc(v.title)}</h2><p class="body">${esc(v.text)}</p>
+      ${convo.log.length ? `<div class="log">${convo.log.map(l => `<p class="you">${esc(l[0])}</p><p class="them">${esc(l[1])}</p>`).join('')}</div>` : ''}
+      ${convo.probe ? `<div class="probe">${ui.rollHTML(convo.probe)}<p class="fine">${convo.probe.success ? 'You see what is being asked of you and where the give is. Insight +2 on your roll here.' : 'You cannot get a read. No penalty.'}</p></div>` : ''}
+      ${convo.open.length || pi ? `<div class="asks"><span class="eyebrow">Ask</span>${convo.open.map((t, n) => `<button class="ask" data-a="${n}">${esc(SG.fmt(G, t[0]))}</button>`).join('')}${pi ? `<button class="ask probe-b" id="b-probe">${scene.at === 'self' ? 'Steady yourself and think it through' : 'Read ' + (scene.kind === 'robot' || scene.at === 'phone' ? 'the situation' : 'them')} ${ui.checkLine(pi)}</button>` : ''}</div>` : ''}
+      <p class="eyebrow">Decide</p>
       <div class="choices">${v.choices.filter(c => !c.hidden).map((c, n) => `<button class="choice" data-i="${c.i}" ${c.locked ? 'disabled' : ''}><kbd>${n + 1}</kbd><span><span class="cl">${esc(c.label)}</span>${c.locked ? `<span class="chk lock">${esc(c.why)}</span>` : c.check ? ui.checkLine(c.check) : ''}</span></button>`).join('')}</div>`, 'talk');
-    dlg().querySelectorAll('button.choice').forEach(b => { b.onclick = () => result(SG.choose(G, +b.dataset.i)); });
+    const d = dlg(), toLog = () => { const l = d.querySelector('.log p.you:last-of-type, .probe'); if (l) d.scrollTop = Math.max(0, l.offsetTop - 60); };
+    d.querySelectorAll('button.ask[data-a]').forEach(b => { b.onclick = () => { const t = convo.open.splice(+b.dataset.a, 1)[0]; convo.log.push([SG.fmt(G, t[0]), SG.fmt(G, t[1])]); if (t[2]) convo.open = t[2].concat(convo.open); SG.audio.blip(); talk(); toLog(); }; });
+    const pb = $('#b-probe'); if (pb) pb.onclick = () => { convo.probe = SG.probe(G, pstat); SG.save(G); SG.audio.dice(); talk(); ui.animateDie(dlg().querySelector('.probe')); toLog(); };
+    d.querySelectorAll('button.choice').forEach(b => { b.onclick = () => result(SG.choose(G, +b.dataset.i)); });
+  }
+  function street(a) {
+    const prevStage = stage, t = SG.streetTalk(G), log = [], open = t.ask.slice(), first = G.chatTurn !== G.turn;
+    if (first) { G.chatTurn = G.turn; G.p.net = Math.min(100, G.p.net + 1); SG.save(G); ui.refresh(); }
+    const draw = () => {
+      const keepMarks = marks, keepTargets = W.targets; stage = 'street';
+      card(`<p class="speaker">${t.who}</p><p class="say">${esc(t.say)}</p>${first ? '<div class="deltas"><span class="good">Network +1</span></div>' : ''}
+        ${log.length ? `<div class="log">${log.map(l => `<p class="you">${esc(l[0])}</p><p class="them">${esc(l[1])}</p>`).join('')}</div>` : ''}
+        <div class="asks">${open.map((q, n) => `<button class="ask" data-a="${n}">${esc(q[0])}</button>`).join('')}</div>
+        <div class="row"><button class="primary" id="b-go">Walk on</button><span class="fine">Enter</span></div>`, 'talk');
+      dlg().querySelectorAll('button.ask').forEach(b => { b.onclick = () => { log.push(open.splice(+b.dataset.a, 1)[0]); SG.audio.blip(); draw(); }; });
+      $('#b-go').onclick = () => { if (prevStage === 'goto') goTo(); else focus(); };
+      void keepMarks; void keepTargets;
+    };
+    SG.audio.blip(); draw();
   }
   function result(res) {
     stage = 'result'; SG.save(G); ui.refresh();
@@ -2225,7 +2409,7 @@ SG.play3d = (function () {
     card(`<p class="speaker">${esc(res.title)}</p><p class="picked">${esc(res.choice)}</p>${res.check ? ui.rollHTML(res.check) : ''}<p class="body">${esc(res.text)}</p>${ui.chips(res.deltas)}
       <div class="row"><button class="primary" id="b-go">Continue</button><span class="fine">Enter</span></div>`, 'talk');
     if (res.check) ui.animateDie(dlg());
-    $('#b-go').onclick = () => { if (G.phase === 'end') ui.renderGame(); else { W.setActor(null); focus(); } };
+    $('#b-go').onclick = () => { if (G.phase === 'end') ui.renderGame(); else { W.setActor(null); r_filter(); sync(G, ui.weather()); focus(); } };
   }
   // --- the rest of the half-year: go somewhere and do something
   function focus() {
@@ -2260,8 +2444,8 @@ SG.play3d = (function () {
     if (t.id === 'actor') return talk();
     if (t.place) return menu(t.place);
     if (t.walker) {
-      const el = $('#toast'), first = G.chatTurn !== G.turn; if (first) { G.chatTurn = G.turn; G.p.net = Math.min(100, G.p.net + 1); SG.save(G); ui.refresh(); }
-      el.innerHTML = esc(SG.chatter(G, t.walker.robot)) + (first ? ' <span class="good">Network +1</span>' : ''); el.hidden = false; SG.audio.blip(); clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 6000);
+      if (!t.walker.robot) return street(t.walker);
+      const el = $('#toast'); el.innerHTML = esc(SG.chatter(G, true)); el.hidden = false; SG.audio.blip(); clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 6000);
     }
   }
   function setMarks(list) { const host = $('#markers'); host.innerHTML = ''; marks = list.map(m => { const e = document.createElement('div'); e.className = 'mark' + (m.main ? ' main' : '') + (m.dim ? ' dim' : ''); e.innerHTML = `<i></i><b>${esc(m.label)}</b><span>${esc(m.sub || '')}</span><em></em>`; host.appendChild(e); return Object.assign({ e }, m); }); }
@@ -2296,7 +2480,7 @@ window.SG = window.SG || {};
 
   // ---------- boot ----------
   SG.boot = function () {
-    story = $('#story'); globe = new SG.Globe($('#globe-gl'), $('#globe-2d')); SG.play3d.init({ chips, rollHTML, checkLine, animateDie, rollWeather, renderGame, refresh: () => { syncVisuals(); renderWorld(); renderSheet(); hud(); } });
+    story = $('#story'); globe = new SG.Globe($('#globe-gl'), $('#globe-2d')); SG.play3d.init({ chips, rollHTML, checkLine, animateDie, rollWeather, renderGame, weather: () => weather, refresh: () => { syncVisuals(); renderWorld(); renderSheet(); hud(); } });
     const bs = $('#btn-sound'), bm = $('#btn-mode');
     bs.textContent = SG.audio.muted ? 'Sound off' : 'Sound on'; bs.onclick = () => { SG.audio.init(); bs.textContent = SG.audio.toggle() ? 'Sound off' : 'Sound on'; };
     bm.hidden = !SG.play3d.available(); bm.textContent = SG.play3d.is3d() ? 'Text mode' : '3D mode';
@@ -2350,7 +2534,7 @@ window.SG = window.SG || {};
       <p class="eyebrow">A life simulation · 2027 onward</p>
       <h1>Threshold</h1>
       <p class="lede">You are one person, somewhere on Earth, in the years when machine intelligence overtakes our own. Choose where you live and what you can do. Then live through it, one half-year at a time.</p>
-      <p>Every period brings a situation and a decision. Outcomes turn on a twenty-sided die plus your attributes and skills, as in a tabletop role-playing game. Meanwhile a world model runs underneath: capability, automation, inequality, governance, stability, geopolitical tension, and whether the systems being built want what we want. Each world starts with hidden dispositions, so no two runs end alike. Thirteen kinds of ending are possible, from shared abundance to extinction, and you can die before seeing any of them.</p>
+      <p>Every period brings a situation and a decision. Outcomes turn on a twenty-sided die plus your attributes and skills, as in a tabletop role-playing game. Meanwhile a world model runs underneath: capability, automation, inequality, governance, stability, geopolitical tension, and whether the systems being built want what we want. Each world starts with hidden dispositions, so no two runs end alike. Fourteen kinds of ending are possible, from shared abundance to extinction, and you can die before seeing any of them.</p>
       <p class="fine">This is a scenario model, not a forecast. Place ratings are modelling assumptions. Coastlines, city positions, sunlight and orbits on the instruments are real.</p>
       <div class="row">
         <button class="primary" id="go-new">Begin a new life</button>

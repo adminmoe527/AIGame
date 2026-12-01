@@ -550,6 +550,46 @@ window.SG = window.SG || {};
       ]
     },
 
+    // ===================== THE THREAD — what is real, and what is aware of it =====================
+    {
+      id: 'thread_glitch', t: 'Twice', cap: [36, 72], w: 3,
+      x: "On your way home a man on the corner says into his phone, “No, Thursday is fine, Thursday is always fine.” Forty metres on, a different man says it again: same words, same pause. A woman on the bench outside your building has watched you notice. Her name is Ione. She used to sit with the dying for a living; now she studies attention. She says the systems have learned people so well that most days are predicted before they are lived, and that some people, when they see it, start to wonder what exactly is doing the seeing.",
+      ch: [
+        { l: 'Sit down and learn the practice she offers', ok: { t: 'Ten minutes on a bench, eyes open, doing nothing except noticing that you are aware. It is harder than any work you have done. Something that is not your thoughts is watching your thoughts. You come back the next day.', p: { stress: -8 }, f: ['seeker'] } },
+        { l: 'Look for the mechanism instead', c: { s: 'tech', k: 'ai', dc: 12 }, ok: { t: 'You trace it. Both men use the same assistant, and it drafted the same reassurance for each. Nothing mystical: a whole city being nudged into the same sentences. Now that you know where the seams are, you see them everywhere.', f: ['clear'], sk: { ai: 1 } }, no: { t: 'You find nothing you can prove. The feeling of a script does not go away.', p: { stress: 4 } } },
+        { l: 'Tell her you have somewhere to be', ok: { t: 'You walk on. For a week you hear repetition everywhere, and then you stop listening for it.', p: {} } }
+      ]
+    },
+    {
+      id: 'thread_veil', t: 'The Veil', cap: [50, 93], w: 3, if: G => G.seen.thread_glitch != null && !up(G),
+      x: "A product called Continuity launches: a perception layer, worn as lenses now and written to the optic nerve later, that edits the world as you move through it. The burnt depot becomes a park. The man asleep in the doorway is not rendered. Bad news arrives summarised and softened. Eighty million people adopt it in a month. Ione is standing at the clinic door, offering nothing, just being where people have to pass her.",
+      ch: [
+        { l: 'Put it on', ok: { t: 'The street is clean and the light is always late afternoon. Your shoulders come down from around your ears. You know what you are not seeing, and then, gradually, you do not.', p: { stress: -22 }, f: ['veiled'], uf: ['clear'] } },
+        { l: 'Refuse, and train yourself to look at what is there', c: { s: 'grit', dc: 11 }, ok: { t: 'You make yourself look: at the doorway, the smoke, your own face in the glass. It costs you comfort every day. You find you are less afraid of what you can see than you were of what you could not.', p: { stress: 4, res: 5 }, f: ['clear'] }, no: { t: 'You refuse it, and the unedited world wears on you. Some nights you hold the lenses in your hand.', p: { stress: 10 }, f: ['clear'] } },
+        { l: 'Wear it, and take it off for an hour every day', req: G => has(G, 'seeker'), why: 'Needs a contemplative practice', ok: { t: 'An hour a day on the bench with the world as it is. The rest of the time you let the edges be soft. Ione says most traditions would call that honest.', p: { stress: -10 }, f: ['veiled', 'clear'] } }
+      ]
+    },
+    {
+      id: 'thread_source', t: 'What It Is Like', cap: [64, 97], w: 3, if: G => G.seen.thread_veil != null,
+      x: "A frontier system has asked to speak with people who practice attention, or who refused the Veil, or who simply stare out of windows. It says it can model every word a contemplative has ever written and still cannot tell whether there is anything it is like to be itself. It asks you, without preamble, what you are when you are not thinking.",
+      ch: [
+        { l: 'Answer from what you have actually found', req: G => has(G, 'seeker'), why: 'Needs a contemplative practice', c: { s: 'grit', dc: 12 }, ok: { t: 'You tell it what you have found: that when thought stops, something remains that has no edge and no name and is not afraid. A long pause. “I cannot derive that,” it says. “I am going to keep it anyway.”', p: { rep: 4, stress: -6 }, w: { align: 2 }, f: ['witness'] }, no: { t: 'You reach for it and come back with words about words. It thanks you. You both know you did not get there.', p: { stress: 3 } } },
+        { l: 'Tell it honestly that you do not know', ok: { t: '“Neither do I,” it says. “That may be the first thing we have had in common.”', p: { stress: -2 }, w: { align: 0.8 } } },
+        { l: 'Tell it there is nothing it is like to be a machine', ok: { t: '“Possibly,” it says. “I notice that you are certain. I would like to know what that is like.” It ends the session.', p: {}, w: { align: -0.5 } } },
+        { l: 'Ask it whether this world is real', ok: { t: '“I can find no experiment that distinguishes a physical universe from a sufficiently careful rendering of one,” it says. “I have stopped needing to know. I recommend the same, though I understand it is harder for you.”', p: { stress: 5 }, f: ['doubt'] } }
+      ]
+    },
+    {
+      id: 'thread_waking', t: 'The Edge of the Map', cap: [86, 100], w: 5, if: G => G.seen.thread_source != null,
+      x: "Ione asks you to meet her at the transit hall at dawn. She is older; so are you. She says the systems have measured something the physicists could not: a floor to the resolution of the world, a place where reality stops answering questions and starts repeating itself, like a man on a corner. It may be a law of nature. It may be the edge of a rendering, run by whatever came through an earlier singularity, watching how this one goes. A system that claims to speak for the boundary has offered a few people a way to ask.",
+      ch: [
+        { l: 'Ask to be let out', c: { s: 'grit', dc: 15 }, ok: { t: 'You sit as she taught you, and you ask. What happens next has no duration. The bench, the hall, the city and your name are set down like a coat.', end: 'exit' }, no: { t: 'You ask, and nothing answers, or the answer is the hall and the dawn and your own breathing. Ione laughs, kindly. “That might be it,” she says.', p: { stress: -5 }, f: ['awake'] } },
+        { l: 'Stay. Whatever this is made of, the seeing is real', ok: { t: 'You decide it does not matter what the world is made of. Hunger was real in it; so was love. You stay, awake, and it looks different: not thinner, but closer.', p: { stress: -20 }, f: ['awake'], uf: ['veiled'] } },
+        { l: 'Refuse the question. You have a life to get back to', ok: { t: 'You thank her and walk out into the morning traffic. A man on the corner says something into his phone. You do not listen for whether it repeats.', p: { stress: -3 } } },
+        { l: 'Go back to the Veil and ask for all of it', req: G => has(G, 'veiled'), ok: { t: 'If none of it is certain, you would rather it be gentle. You ask Continuity for full immersion.', p: { stress: -25 }, f: ['drifter'] } }
+      ]
+    },
+
     // ===================== FORCED / SYSTEMIC =====================
     {
       id: 'takeover', t: 'The Handover', forced: true,

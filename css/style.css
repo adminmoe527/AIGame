@@ -92,6 +92,14 @@ kbd { font: 11px var(--mono); border: 1px solid var(--line2); border-radius: 3px
 .dlg { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(780px, calc(100% - 28px)); max-height: calc(100% - 28px); overflow-y: auto; background: rgba(9,14,23,.94); border: 1px solid var(--line2); border-radius: 6px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; z-index: 5; scrollbar-width: thin; }
 .dlg.brief { bottom: auto; top: 50%; transform: translate(-50%, -50%); }
 .dlg h2 { font-size: 26px; } .dlg p { margin: 0; } .dlg .body { margin: 0; font-size: 17px; } .dlg .choices { margin-top: 4px; }
+.log { display: flex; flex-direction: column; gap: 6px; border-left: 2px solid var(--line2); padding-left: 14px; }
+.log .you { color: var(--machine); font-size: 16px; } .log .them { font-size: 17px; margin-bottom: 6px; }
+.asks { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .asks .eyebrow { margin: 0 4px 0 0; }
+.ask { text-transform: none; letter-spacing: 0; font: italic 15px/1.3 var(--serif); padding: 6px 12px; border-radius: 16px; text-align: left; } .ask .chk { display: inline; font-style: normal; margin-left: 6px; }
+.probe .fine { margin: 0; }
+@keyframes glitch { 0%, 100% { filter: none; transform: none; } 12% { filter: hue-rotate(70deg) contrast(1.4); transform: translateX(5px); } 24% { filter: invert(.12); transform: translateX(-4px) skewX(1deg); } 36% { filter: none; transform: none; } 58% { filter: hue-rotate(-50deg) saturate(2); transform: translateY(2px); } 70% { filter: none; } }
+#v3d.glitch { animation: glitch 1.1s steps(2, end) 1; }
+@media (prefers-reduced-motion: reduce) { #v3d.glitch { animation: none; } }
 .speaker { font: 600 15px var(--label); letter-spacing: .12em; text-transform: uppercase; color: var(--human); }
 .say { font-size: 21px; line-height: 1.4; font-style: italic; } .lead { font-size: 19px; color: var(--human); }
 .turn, .ending, .intro, .creator { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
