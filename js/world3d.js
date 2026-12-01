@@ -109,9 +109,9 @@ gl_FragColor=vec4(c,1.);}`
     const std = (c, extra) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.9, metalness: 0 }, extra || {}));
     const box = (w, h, d, m, x, y, z, shadow) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = shadow !== false; b.receiveShadow = true; g.add(b); return b; };
     // ground, roads, pavements
-    const gcol = cold ? 0x8a9488 : hot ? 0xb59a6c : rural ? 0x5f7a45 : 0x6a7a58;
+    const gcol = cold ? 0x6f786c : hot ? 0x9a8258 : rural ? 0x4f6a3a : 0x55664a;
     const ground = new T.Mesh(new T.PlaneGeometry(2400, 2400), std(gcol)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; g.add(ground);
-    const road = std(rural ? 0x7a6a52 : 0x2c3036), pave = std(rural ? 0x8a7a60 : 0x8d9299);
+    const road = std(rural ? 0x7a6a52 : 0x2c3036), pave = std(rural ? 0x7a6c56 : 0x6c7178);
     box(240, 0.04, 10, road, 0, 0.02, 0, false); box(8, 0.04, 240, road, 0, 0.021, 0, false);
     if (!rural) { [[0, -6.5, 240, 3], [0, 6.5, 240, 3]].forEach(p => box(p[2], 0.14, p[3], pave, p[0], 0.07, p[1], false)); [[-5.5, 0, 3, 240], [5.5, 0, 3, 240]].forEach(p => box(p[2], 0.14, p[3], pave, p[0], 0.071, p[1], false)); for (let x = -116; x < 118; x += 8) if (Math.abs(x) > 6) box(3, 0.02, 0.18, std(0xd8d8d0), x, 0.05, 0, false); }
     // building materials (shared, tinted)
@@ -284,7 +284,7 @@ gl_FragColor=vec4(c,1.);}`
     this.hemi.color.copy(U.zen.value).lerp(new T.Color(1, 1, 1), 0.35); this.hemi.intensity = 0.2 + 0.55 * day + haze * 0.1;
     this.scene.fog.color.copy(U.hor.value); this.scene.fog.near = lerp(70, 18, haze); this.scene.fog.far = lerp(620, 190, haze);
     r.toneMappingExposure = lerp(1.15, 0.95, day);
-    const power = s.dark ? 0 : cl(s.infra / 100, 0.2, 1) * (s.stab < 25 ? 0.5 : 1), lit = night * power, tech = cl((s.cap - 50) / 45, 0, 1);
+    const power = s.dark ? 0 : cl(s.infra / 100, 0.2, 1) * (s.stab < 25 ? 0.5 : 1), lit = cl((3 - alt) / 7, 0, 1) * power, tech = cl((s.cap - 50) / 45, 0, 1);
     this.bm.forEach(m => { m.emissiveIntensity = lit * 0.9; m.emissive.setRGB(1, lerp(0.86, 0.95, tech), lerp(0.62, 1.15, tech)); });
     this.lampM.emissiveIntensity = lit * 2.2; this.lamp.intensity = lit * 1.5; this.lamp.position.set(p.x, 4.6, p.z);
     if (this.towerM) this.towerM.emissiveIntensity = lit * 1.4; if (this.beltM) this.beltM.opacity = night * (1 - haze) * 0.9; if (this.dcStrip) this.dcStrip.visible = !s.dark;

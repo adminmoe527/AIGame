@@ -134,10 +134,12 @@ SG.play3d = (function () {
     const so = W.frame(t, dt); if (!so) return;
     $('#clockcap').textContent = 'Local solar time ' + String(Math.floor(so.lst)).padStart(2, '0') + ':' + String(Math.floor(so.lst % 1 * 60)).padStart(2, '0') + ' · sun ' + (so.alt >= 0 ? '+' : '−') + Math.abs(so.alt).toFixed(0) + '° · bearing ' + String(Math.round(((-W.pl.yaw / Math.PI * 180) % 360 + 360) % 360)).padStart(3, '0') + '°';
     const w = W.host.clientWidth, h = W.host.clientHeight;
-    marks.forEach(m => {
-      const p = W.project(m.x, m.y, m.z); let x = p.x, y = p.y; if (p.behind) { x = w - x; y = h - 70; }
-      x = Math.max(70, Math.min(w - 70, x)); y = Math.max(64, Math.min(h - 70, y));
-      m.e.style.transform = `translate(${x.toFixed(0)}px,${y.toFixed(0)}px)`; m.e.lastChild.textContent = Math.round(p.dist) + ' m'; m.e.classList.toggle('near', p.dist < 12);
+    const placed = [];
+    marks.map(m => ({ m, p: W.project(m.x, m.y, m.z) })).sort((a, b) => (b.m.main ? 1 : 0) - (a.m.main ? 1 : 0) || a.p.dist - b.p.dist).forEach(({ m, p }) => {
+      let x = p.x, y = p.y; if (p.behind) { x = w - x; y = h - 70; }
+      x = Math.max(115, Math.min(w - 115, x)); y = Math.max(64, Math.min(h - 70, y));
+      const clash = placed.some(q => Math.abs(q[0] - x) < 130 && Math.abs(q[1] - y) < 50); if (!clash) placed.push([x, y]); // nearer labels win; the rest show only a diamond
+      m.e.style.transform = `translate(${x.toFixed(0)}px,${y.toFixed(0)}px)`; m.e.lastChild.textContent = Math.round(p.dist) + ' m'; m.e.classList.toggle('near', p.dist < 12 && !clash); m.e.classList.toggle('bare', clash);
     });
     const pr = $('#prompt'); if (W.near) { pr.hidden = false; pr.innerHTML = '<kbd>E</kbd> ' + esc(W.near.label.charAt(0).toUpperCase() + W.near.label.slice(1)); } else pr.hidden = true;
   }

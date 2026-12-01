@@ -80,15 +80,15 @@ body[data-mode="intro"] .grid, body[data-mode="create"] .grid { grid-template-co
 #crosshair { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: rgba(255,255,255,.7); }
 #objective { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px); display: flex; gap: 12px; align-items: center; background: rgba(7,11,19,.82); border: 1px solid var(--line2); border-radius: 4px; padding: 6px 8px 6px 12px; font: 14px var(--mono); z-index: 3; }
 #objective button { padding: 5px 9px; font-size: 13px; white-space: nowrap; }
-#clockcap { position: absolute; left: 10px; bottom: 8px; font: 11px var(--mono); color: #dfe6f0; text-shadow: 0 1px 3px #000; }
-#help { position: absolute; left: 10px; bottom: 28px; font: 11px var(--mono); color: #dfe6f0; text-shadow: 0 1px 3px #000; }
+#clockcap { position: absolute; left: 10px; bottom: 8px; font: 11px var(--mono); color: #dfe6f0; background: rgba(7,11,19,.7); padding: 2px 6px; border-radius: 3px; }
+#help { position: absolute; left: 10px; bottom: 32px; font: 11px var(--mono); color: #dfe6f0; background: rgba(7,11,19,.7); padding: 3px 6px; border-radius: 3px; }
 kbd { font: 11px var(--mono); border: 1px solid var(--line2); border-radius: 3px; padding: 0 5px; background: rgba(7,11,19,.7); color: var(--fg); }
 #prompt { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); background: rgba(7,11,19,.85); border: 1px solid var(--human); border-radius: 4px; padding: 6px 12px; font: 15px var(--serif); white-space: nowrap; }
 #toast { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); width: min(520px, calc(100% - 32px)); background: rgba(7,11,19,.88); border-left: 2px solid var(--human); padding: 10px 14px; font: 17px/1.45 var(--serif); z-index: 3; } #toast .good { font: 12px var(--mono); }
 .mark { position: absolute; left: 0; top: 0; width: 0; height: 0; } .mark > * { position: absolute; left: 0; transform: translateX(-50%); white-space: nowrap; text-shadow: 0 1px 3px #000; }
 .mark i { top: -6px; width: 10px; height: 10px; background: var(--machine); transform: translateX(-50%) rotate(45deg); border: 1px solid #000; } .mark.main i { background: var(--human); width: 13px; height: 13px; top: -8px; }
 .mark b { top: -30px; font: 600 14px var(--label); letter-spacing: .08em; text-transform: uppercase; color: #fff; } .mark span { top: 10px; font: 11px var(--mono); color: #dfe6f0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; display: none; } .mark em { top: -44px; font: normal 10px var(--mono); color: #dfe6f0; }
-.mark.near span, .mark.main span { display: block; } .mark.dim { opacity: .45; }
+.mark.near span, .mark.main span { display: block; } .mark.bare b, .mark.bare em, .mark.bare span { display: none; } .mark.dim { opacity: .45; }
 .dlg { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(780px, calc(100% - 28px)); max-height: calc(100% - 28px); overflow-y: auto; background: rgba(9,14,23,.94); border: 1px solid var(--line2); border-radius: 6px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; z-index: 5; scrollbar-width: thin; }
 .dlg.brief { bottom: auto; top: 50%; transform: translate(-50%, -50%); }
 .dlg h2 { font-size: 26px; } .dlg p { margin: 0; } .dlg .body { margin: 0; font-size: 17px; } .dlg .choices { margin-top: 4px; }

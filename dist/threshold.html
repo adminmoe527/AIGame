@@ -84,15 +84,15 @@ body[data-mode="intro"] .grid, body[data-mode="create"] .grid { grid-template-co
 #crosshair { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: rgba(255,255,255,.7); }
 #objective { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px); display: flex; gap: 12px; align-items: center; background: rgba(7,11,19,.82); border: 1px solid var(--line2); border-radius: 4px; padding: 6px 8px 6px 12px; font: 14px var(--mono); z-index: 3; }
 #objective button { padding: 5px 9px; font-size: 13px; white-space: nowrap; }
-#clockcap { position: absolute; left: 10px; bottom: 8px; font: 11px var(--mono); color: #dfe6f0; text-shadow: 0 1px 3px #000; }
-#help { position: absolute; left: 10px; bottom: 28px; font: 11px var(--mono); color: #dfe6f0; text-shadow: 0 1px 3px #000; }
+#clockcap { position: absolute; left: 10px; bottom: 8px; font: 11px var(--mono); color: #dfe6f0; background: rgba(7,11,19,.7); padding: 2px 6px; border-radius: 3px; }
+#help { position: absolute; left: 10px; bottom: 32px; font: 11px var(--mono); color: #dfe6f0; background: rgba(7,11,19,.7); padding: 3px 6px; border-radius: 3px; }
 kbd { font: 11px var(--mono); border: 1px solid var(--line2); border-radius: 3px; padding: 0 5px; background: rgba(7,11,19,.7); color: var(--fg); }
 #prompt { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); background: rgba(7,11,19,.85); border: 1px solid var(--human); border-radius: 4px; padding: 6px 12px; font: 15px var(--serif); white-space: nowrap; }
 #toast { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); width: min(520px, calc(100% - 32px)); background: rgba(7,11,19,.88); border-left: 2px solid var(--human); padding: 10px 14px; font: 17px/1.45 var(--serif); z-index: 3; } #toast .good { font: 12px var(--mono); }
 .mark { position: absolute; left: 0; top: 0; width: 0; height: 0; } .mark > * { position: absolute; left: 0; transform: translateX(-50%); white-space: nowrap; text-shadow: 0 1px 3px #000; }
 .mark i { top: -6px; width: 10px; height: 10px; background: var(--machine); transform: translateX(-50%) rotate(45deg); border: 1px solid #000; } .mark.main i { background: var(--human); width: 13px; height: 13px; top: -8px; }
 .mark b { top: -30px; font: 600 14px var(--label); letter-spacing: .08em; text-transform: uppercase; color: #fff; } .mark span { top: 10px; font: 11px var(--mono); color: #dfe6f0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; display: none; } .mark em { top: -44px; font: normal 10px var(--mono); color: #dfe6f0; }
-.mark.near span, .mark.main span { display: block; } .mark.dim { opacity: .45; }
+.mark.near span, .mark.main span { display: block; } .mark.bare b, .mark.bare em, .mark.bare span { display: none; } .mark.dim { opacity: .45; }
 .dlg { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(780px, calc(100% - 28px)); max-height: calc(100% - 28px); overflow-y: auto; background: rgba(9,14,23,.94); border: 1px solid var(--line2); border-radius: 6px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; z-index: 5; scrollbar-width: thin; }
 .dlg.brief { bottom: auto; top: 50%; transform: translate(-50%, -50%); }
 .dlg h2 { font-size: 26px; } .dlg p { margin: 0; } .dlg .body { margin: 0; font-size: 17px; } .dlg .choices { margin-top: 4px; }
@@ -1783,9 +1783,9 @@ gl_FragColor=vec4(c,1.);}`
     const std = (c, extra) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.9, metalness: 0 }, extra || {}));
     const box = (w, h, d, m, x, y, z, shadow) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = shadow !== false; b.receiveShadow = true; g.add(b); return b; };
     // ground, roads, pavements
-    const gcol = cold ? 0x8a9488 : hot ? 0xb59a6c : rural ? 0x5f7a45 : 0x6a7a58;
+    const gcol = cold ? 0x6f786c : hot ? 0x9a8258 : rural ? 0x4f6a3a : 0x55664a;
     const ground = new T.Mesh(new T.PlaneGeometry(2400, 2400), std(gcol)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; g.add(ground);
-    const road = std(rural ? 0x7a6a52 : 0x2c3036), pave = std(rural ? 0x8a7a60 : 0x8d9299);
+    const road = std(rural ? 0x7a6a52 : 0x2c3036), pave = std(rural ? 0x7a6c56 : 0x6c7178);
     box(240, 0.04, 10, road, 0, 0.02, 0, false); box(8, 0.04, 240, road, 0, 0.021, 0, false);
     if (!rural) { [[0, -6.5, 240, 3], [0, 6.5, 240, 3]].forEach(p => box(p[2], 0.14, p[3], pave, p[0], 0.07, p[1], false)); [[-5.5, 0, 3, 240], [5.5, 0, 3, 240]].forEach(p => box(p[2], 0.14, p[3], pave, p[0], 0.071, p[1], false)); for (let x = -116; x < 118; x += 8) if (Math.abs(x) > 6) box(3, 0.02, 0.18, std(0xd8d8d0), x, 0.05, 0, false); }
     // building materials (shared, tinted)
@@ -1958,7 +1958,7 @@ gl_FragColor=vec4(c,1.);}`
     this.hemi.color.copy(U.zen.value).lerp(new T.Color(1, 1, 1), 0.35); this.hemi.intensity = 0.2 + 0.55 * day + haze * 0.1;
     this.scene.fog.color.copy(U.hor.value); this.scene.fog.near = lerp(70, 18, haze); this.scene.fog.far = lerp(620, 190, haze);
     r.toneMappingExposure = lerp(1.15, 0.95, day);
-    const power = s.dark ? 0 : cl(s.infra / 100, 0.2, 1) * (s.stab < 25 ? 0.5 : 1), lit = night * power, tech = cl((s.cap - 50) / 45, 0, 1);
+    const power = s.dark ? 0 : cl(s.infra / 100, 0.2, 1) * (s.stab < 25 ? 0.5 : 1), lit = cl((3 - alt) / 7, 0, 1) * power, tech = cl((s.cap - 50) / 45, 0, 1);
     this.bm.forEach(m => { m.emissiveIntensity = lit * 0.9; m.emissive.setRGB(1, lerp(0.86, 0.95, tech), lerp(0.62, 1.15, tech)); });
     this.lampM.emissiveIntensity = lit * 2.2; this.lamp.intensity = lit * 1.5; this.lamp.position.set(p.x, 4.6, p.z);
     if (this.towerM) this.towerM.emissiveIntensity = lit * 1.4; if (this.beltM) this.beltM.opacity = night * (1 - haze) * 0.9; if (this.dcStrip) this.dcStrip.visible = !s.dark;
@@ -2271,10 +2271,12 @@ SG.play3d = (function () {
     const so = W.frame(t, dt); if (!so) return;
     $('#clockcap').textContent = 'Local solar time ' + String(Math.floor(so.lst)).padStart(2, '0') + ':' + String(Math.floor(so.lst % 1 * 60)).padStart(2, '0') + ' · sun ' + (so.alt >= 0 ? '+' : '−') + Math.abs(so.alt).toFixed(0) + '° · bearing ' + String(Math.round(((-W.pl.yaw / Math.PI * 180) % 360 + 360) % 360)).padStart(3, '0') + '°';
     const w = W.host.clientWidth, h = W.host.clientHeight;
-    marks.forEach(m => {
-      const p = W.project(m.x, m.y, m.z); let x = p.x, y = p.y; if (p.behind) { x = w - x; y = h - 70; }
-      x = Math.max(70, Math.min(w - 70, x)); y = Math.max(64, Math.min(h - 70, y));
-      m.e.style.transform = `translate(${x.toFixed(0)}px,${y.toFixed(0)}px)`; m.e.lastChild.textContent = Math.round(p.dist) + ' m'; m.e.classList.toggle('near', p.dist < 12);
+    const placed = [];
+    marks.map(m => ({ m, p: W.project(m.x, m.y, m.z) })).sort((a, b) => (b.m.main ? 1 : 0) - (a.m.main ? 1 : 0) || a.p.dist - b.p.dist).forEach(({ m, p }) => {
+      let x = p.x, y = p.y; if (p.behind) { x = w - x; y = h - 70; }
+      x = Math.max(115, Math.min(w - 115, x)); y = Math.max(64, Math.min(h - 70, y));
+      const clash = placed.some(q => Math.abs(q[0] - x) < 130 && Math.abs(q[1] - y) < 50); if (!clash) placed.push([x, y]); // nearer labels win; the rest show only a diamond
+      m.e.style.transform = `translate(${x.toFixed(0)}px,${y.toFixed(0)}px)`; m.e.lastChild.textContent = Math.round(p.dist) + ' m'; m.e.classList.toggle('near', p.dist < 12 && !clash); m.e.classList.toggle('bare', clash);
     });
     const pr = $('#prompt'); if (W.near) { pr.hidden = false; pr.innerHTML = '<kbd>E</kbd> ' + esc(W.near.label.charAt(0).toUpperCase() + W.near.label.slice(1)); } else pr.hidden = true;
   }
