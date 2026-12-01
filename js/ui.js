@@ -11,7 +11,11 @@ window.SG = window.SG || {};
 
   // ---------- boot ----------
   SG.boot = function () {
-    story = $('#story'); globe = new SG.Globe($('#globe-gl'), $('#globe-2d')); sky = new SG.Sky($('#sky'));
+    story = $('#story'); globe = new SG.Globe($('#globe-gl'), $('#globe-2d')); SG.play3d.init({ chips, rollHTML, checkLine, animateDie, rollWeather, renderGame, refresh: () => { syncVisuals(); renderWorld(); renderSheet(); hud(); } });
+    const bs = $('#btn-sound'), bm = $('#btn-mode');
+    bs.textContent = SG.audio.muted ? 'Sound off' : 'Sound on'; bs.onclick = () => { SG.audio.init(); bs.textContent = SG.audio.toggle() ? 'Sound off' : 'Sound on'; };
+    bm.hidden = !SG.play3d.available(); bm.textContent = SG.play3d.is3d() ? 'Text mode' : '3D mode';
+    bm.onclick = () => { SG.play3d.setMode(!SG.play3d.is3d()); bm.textContent = SG.play3d.is3d() ? 'Text mode' : '3D mode'; if (G && G.phase !== 'end') renderGame(); };
     globe.onPick = id => { if (cfg && !G) { cfg.city = id; renderCreator(); } };
     $('#btn-new').addEventListener('click', e => {
       const b = e.currentTarget; if (!G || b.dataset.arm) { delete b.dataset.arm; b.textContent = 'New life'; G = null; SG.clearSave(); startCreator(); }
@@ -20,34 +24,34 @@ window.SG = window.SG || {};
     document.addEventListener('keydown', e => {
       if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
       const n = parseInt(e.key, 10); if (!n) return;
-      const b = story.querySelectorAll('button.choice:not([disabled])')[n - 1]; if (b) b.click();
+      const root = story.hidden ? $('#dlg') : story, b = root && !root.hidden ? root.querySelectorAll('button.choice:not([disabled])')[n - 1] : null; if (b) b.click();
     });
     let last = performance.now() / 1000;
     (function frame() {
       const t = performance.now() / 1000, dt = Math.min(0.1, t - last); last = t;
       const c = SG.clock; c.utc = (c.utc + dt * c.rate) % 24; c.days += dt * c.rate / 24;
-      globe.draw(t); const so = sky.draw(t);
-      if (so && G) $('#sky-cap').textContent = 'Local solar time ' + String(Math.floor(so.lst)).padStart(2, '0') + ':' + String(Math.floor(so.lst % 1 * 60)).padStart(2, '0') + ' · sun ' + (so.alt >= 0 ? '+' : '−') + Math.abs(so.alt).toFixed(0) + '°';
+      globe.draw(t); SG.play3d.frame(t, dt);
       requestAnimationFrame(frame);
     })();
     const saved = SG.load();
     renderIntro(saved);
   };
 
-  function mode(m) { document.body.dataset.mode = m; }
+  function mode(m) { document.body.dataset.mode = m; if (m !== 'game') SG.play3d.hide(); }
+  function hud() { const era = SG.era(G); $('#hud').innerHTML = `<b>${SG.dateStr(G)}</b><span class="era era-${era.id}">${era.name}</span><span class="muted hide-s">${era.sub}</span>`; }
   function syncVisuals() {
     const c = SG.cityById(G ? G.city : cfg.city);
     globe.markers = G ? [{ id: c.id, lat: c.lat, lon: c.lon, name: c.name, home: true }].concat(G.w.flags.war ? SG.CITIES.filter(x => x.geo >= 50 && x.id !== c.id).map(x => ({ id: x.id, lat: x.lat, lon: x.lon, war: true })) : [])
       : SG.CITIES.map(x => ({ id: x.id, lat: x.lat, lon: x.lon, name: x.name, sel: x.id === cfg.city, home: x.id === cfg.city }));
     globe.focus(c.lat, c.lon);
-    if (!G) { SG.clock.utc = ((13 - c.lon / 15) % 24 + 24) % 24; globe.state = { lights: 1, tech: 0, sats: 14, platforms: 0, ring: 0 }; sky.set({ lat: c.lat, lon: c.lon, setting: cfg.setting, seed: c.lat * 7 + c.lon, cap: 34, auto: 8, infra: c.infra, stab: 62, war: false, weather: 'clear', dark: false }); return; }
+    if (!G) { SG.clock.utc = ((13 - c.lon / 15) % 24 + 24) % 24; globe.state = { lights: 1, tech: 0, sats: 14, platforms: 0, ring: 0 }; return; }
     const w = G.w, L = SG.local(G);
     SG.clock.doy = w.half ? 274 : 91;
     globe.state = {
       lights: (0.75 + w.econ / 100 * 0.6 + Math.max(0, w.cap - 60) / 40 * 0.9) * (w.stab < 25 ? 0.55 : 1) * (w.flags.nuclear ? 0.12 : 1),
       tech: SG.clamp((w.cap - 50) / 45, 0, 1), sats: 14 + (w.cap - 34) * 3.6, platforms: w.cap >= 72 ? Math.floor((w.cap - 72) / 5) + 1 : 0, ring: w.cap >= 88 ? Math.round((w.cap - 88) * 14) : 0
     };
-    sky.set({ lat: c.lat, lon: c.lon, setting: G.setting, seed: c.lat * 7 + c.lon, cap: w.cap, auto: w.auto, infra: L.infra, stab: L.stab, war: !!w.flags.war && c.geo >= 40, weather, dark: G.cur === 'blackout' || !!w.flags.nuclear });
+    SG.play3d.sync(G, weather);
   }
   function rollWeather() {
     const c = SG.cityById(G.city), winter = (c.lat > 42 && G.w.half === 1) || (c.lat < -42 && G.w.half === 0), r = Math.random();
@@ -67,8 +71,8 @@ window.SG = window.SG || {};
         <button class="primary" id="go-new">Begin a new life</button>
         ${saved ? `<button id="go-cont">Continue as ${esc(saved.p.name)}, ${SG.dateStr(saved)}</button>` : ''}
       </div></div>`;
-    $('#go-new').onclick = startCreator;
-    if (saved) $('#go-cont').onclick = () => { G = saved; rollWeather(); SG.clock.utc = ((17.5 - SG.cityById(G.city).lon / 15) % 24 + 24) % 24; renderGame(); };
+    $('#go-new').onclick = () => { SG.audio.init(); startCreator(); };
+    if (saved) $('#go-cont').onclick = () => { SG.audio.init(); G = saved; rollWeather(); SG.clock.utc = ((17.5 - SG.cityById(G.city).lon / 15) % 24 + 24) % 24; renderGame(); };
   }
   function defaultCfg() {
     const stats = {}; SG.STATS.forEach(s => { stats[s.id] = 10; });
@@ -132,7 +136,7 @@ window.SG = window.SG || {};
     });
     f.addEventListener('submit', e => {
       e.preventDefault(); cfg.name = (cfg.name || '').trim() || 'You'; cfg.seed = cfg.seed || 'T-1';
-      G = SG.newGame(cfg); SG.save(G); rollWeather(); SG.clock.utc = ((17.5 - SG.cityById(G.city).lon / 15) % 24 + 24) % 24; renderGame(); story.scrollTop = 0; window.scrollTo(0, 0);
+      SG.audio.init(); G = SG.newGame(cfg); SG.save(G); rollWeather(); SG.clock.utc = ((17.5 - SG.cityById(G.city).lon / 15) % 24 + 24) % 24; renderGame(); story.scrollTop = 0; window.scrollTo(0, 0);
     });
   }
 
@@ -142,6 +146,8 @@ window.SG = window.SG || {};
     const era = SG.era(G);
     $('#hud').innerHTML = `<b>${SG.dateStr(G)}</b><span class="era era-${era.id}">${era.name}</span><span class="muted hide-s">${era.sub}</span>`;
     if (G.phase === 'end') return renderEnding();
+    if (SG.play3d.active()) return SG.play3d.enter(G);
+    SG.play3d.hide();
     if (G.phase === 'focus') return renderFocus(G.last, false);
     renderEvent();
   }

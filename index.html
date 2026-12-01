@@ -16,6 +16,8 @@
   <header class="top">
     <div class="brand">Threshold</div>
     <div id="hud" class="hud"></div>
+    <button id="btn-mode" hidden>Text mode</button>
+    <button id="btn-sound">Sound on</button>
     <button id="btn-new">New life</button>
   </header>
   <main class="grid">
@@ -23,21 +25,38 @@
       <div class="globe"><canvas id="globe-gl"></canvas><canvas id="globe-2d" aria-label="Earth, showing day and night, city lights and satellites. Drag to rotate."></canvas></div>
       <div id="world" class="panel"></div>
     </section>
-    <section class="col mid" id="story" aria-live="polite"></section>
+    <section class="col mid">
+      <div id="story" aria-live="polite"></div>
+      <div id="view" hidden>
+        <div id="v3d" aria-label="First-person view of your district"></div>
+        <div id="markers"></div>
+        <div id="crosshair"></div>
+        <div id="objective" hidden><span id="obj-text"></span><button id="obj-skip" hidden></button></div>
+        <div id="clockcap"></div>
+        <div id="help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · click and move mouse to look · <kbd>Shift</kbd> run · <kbd>E</kbd> interact · <kbd>F</kbd> choose from here</div>
+        <div id="prompt" hidden></div>
+        <div id="toast" hidden></div>
+        <div id="dlg" class="dlg" hidden></div>
+        <div id="fade"></div>
+      </div>
+    </section>
     <section class="col right">
-      <div class="skywrap"><canvas id="sky" aria-label="View from where you live"></canvas><div id="sky-cap" class="cap"></div></div>
       <div id="sheet" class="panel"></div>
     </section>
   </main>
 </div>
 <!--/APP-->
+<!--LIB--><script src="vendor/three.min.js"></script><!--/LIB-->
 <script src="js/data.js"></script>
 <script src="js/earthdata.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/events.js"></script>
 <script src="js/endings.js"></script>
 <script src="js/globe.js"></script>
-<script src="js/sky.js"></script>
+<script src="js/world3d.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/play3d.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>
