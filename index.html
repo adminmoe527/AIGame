@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--HEAD-->
+<title>Threshold</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<!--/HEAD-->
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!--APP-->
+<div id="app">
+  <header class="top">
+    <div class="brand">Threshold</div>
+    <div id="hud" class="hud"></div>
+    <button id="btn-new">New life</button>
+  </header>
+  <main class="grid">
+    <section class="col left">
+      <div class="globe"><canvas id="globe-gl"></canvas><canvas id="globe-2d" aria-label="Earth, showing day and night, city lights and satellites. Drag to rotate."></canvas></div>
+      <div id="world" class="panel"></div>
+    </section>
+    <section class="col mid" id="story" aria-live="polite"></section>
+    <section class="col right">
+      <div class="skywrap"><canvas id="sky" aria-label="View from where you live"></canvas><div id="sky-cap" class="cap"></div></div>
+      <div id="sheet" class="panel"></div>
+    </section>
+  </main>
+</div>
+<!--/APP-->
+<script src="js/data.js"></script>
+<script src="js/earthdata.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/events.js"></script>
+<script src="js/endings.js"></script>
+<script src="js/globe.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
