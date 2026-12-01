@@ -13,7 +13,9 @@ window.SG = window.SG || {};
   SG.boot = function () {
     story = $('#story'); globe = new SG.Globe($('#globe-gl'), $('#globe-2d')); SG.play3d.init({ chips, rollHTML, checkLine, animateDie, rollWeather, renderGame, weather: () => weather, refresh: () => { syncVisuals(); renderWorld(); renderSheet(); hud(); } });
     const bs = $('#btn-sound'), bm = $('#btn-mode');
-    bs.textContent = SG.audio.muted ? 'Sound off' : 'Sound on'; bs.onclick = () => { SG.audio.init(); bs.textContent = SG.audio.toggle() ? 'Sound off' : 'Sound on'; };
+    const lab = () => { bs.textContent = SG.audio.muted ? 'Unmute sound' : 'Mute sound'; bs.title = SG.audio.muted ? 'Sound is off' : 'Sound is on'; };
+    lab(); bs.onclick = () => { SG.audio.init(); SG.audio.toggle(); lab(); if (!SG.audio.muted) SG.audio.blip(); };
+    addEventListener('pointerdown', () => { if (G || cfg) SG.audio.init(); }); addEventListener('keydown', () => { if (SG.audio.ctx) SG.audio.init(); });
     bm.hidden = !SG.play3d.available(); bm.textContent = SG.play3d.is3d() ? 'Text mode' : '3D mode';
     bm.onclick = () => { SG.play3d.setMode(!SG.play3d.is3d()); bm.textContent = SG.play3d.is3d() ? 'Text mode' : '3D mode'; if (G && G.phase !== 'end') renderGame(); };
     globe.onPick = id => { if (cfg && !G) { cfg.city = id; renderCreator(); } };
